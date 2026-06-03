@@ -1,113 +1,136 @@
-# Portal de Reclass &amp; Accrual
+# Reclass &amp; Accrual Portal
 
-Website onde as pessoas abrem **requests** para lançamentos contábeis de
-**reclassificação (reclass)** e **accrual**, com fluxo de revisão
-(submeter → aprovar/rejeitar → lançar). Os requests podem ser armazenados em
-uma **SharePoint List** via Microsoft Graph.
+A web portal where people open **requests** for accounting **reclassification
+(reclass)** and **accrual** journal entries, with an enforced **approval
+workflow** (submit → approve/reject → post) and **Journal Voucher (JV)
+attachments**. Requests can be stored in a **SharePoint List**.
 
 Stack: **Next.js 15 (App Router) + React 19 + TypeScript**.
 
-## O que o app faz
+## What it does
 
-- Formulário de abertura de request com:
-  - tipo (reclass / accrual), título, solicitante, empresa/entidade, período
-    contábil, moeda, reversão automática (típica de accruals) e justificativa;
-  - linhas de lançamento em **partida dobrada** (conta, centro de custo,
-    débito, crédito) com **validação de balanço** (Σ débitos = Σ créditos).
-- Listagem de todos os requests com status e valor.
-- Tela de detalhe com **revisão**: aprovar, rejeitar, reabrir e marcar como
-  lançado, registrando revisor e comentário.
-- Camada de armazenamento isolada por trás de uma interface — dá pra rodar
-  100% local (driver `mock`) e depois plugar o SharePoint sem mexer na UI.
+- Request intake form with:
+  - type (reclass / accrual), title, requestor, company/entity, accounting
+    period, currency, auto-reverse (typical for accruals) and justification;
+  - **double-entry** journal lines (account, cost center, debit, credit) with
+    **balance validation** (Σ debits = Σ credits).
+- List of all requests with status and amount.
+- Request detail with an **approval flow**: approve, reject, reopen and mark as
+  posted, recording reviewer and note.
+  - **Approval gate:** a request can only be **posted after it is approved** —
+    enforced server-side, not just in the UI.
+- **Attachments:** upload the Journal Voucher and supporting documents to each
+  request.
+- Storage is isolated behind an interface — runs 100% locally (driver `mock`)
+  and plugs into SharePoint without touching the UI.
 
-## Rodando localmente (sem SharePoint)
+## Run locally (no SharePoint)
 
 ```bash
 npm install
 npm run dev
-# abre http://localhost:3000
+# open http://localhost:3000
 ```
 
-Por padrão `STORAGE_DRIVER=mock`: os requests são gravados em
-`.data/requests.json` (ignorado pelo git). Não precisa de nenhuma credencial.
+By default `STORAGE_DRIVER=mock`: requests are written to `.data/requests.json`
+and uploaded files to `.data/attachments/` (both git-ignored). No credentials
+required.
 
-## Arquitetura
+## Presentation
+
+`presentation.html` is a **self-contained slide deck** (no external
+dependencies, screenshots embedded) to present the tool in a meeting. Just open
+it in any browser and use the ← → arrow keys.
+
+## Architecture
 
 ```
 src/
   app/
-    page.tsx                 # lista de requests
-    new/page.tsx             # formulário de novo request
-    requests/[id]/page.tsx   # detalhe + revisão
-    api/requests/            # rotas REST (GET/POST e GET/PATCH por id)
+    page.tsx                 # request list
+    new/page.tsx             # new request form
+    requests/[id]/page.tsx   # detail + approval flow + attachments
+    api/requests/            # REST routes (GET/POST, GET/PATCH by id,
+                             #   attachments upload/download/delete)
   components/
-    ReviewActions.tsx        # ações de aprovar/rejeitar/lançar
+    ReviewActions.tsx        # approve/reject/post actions
+    Attachments.tsx          # JV upload / download / remove
   lib/
-    types.ts                 # modelo de domínio + cálculos
-    validation.ts            # validação (balanço, campos obrigatórios)
-    format.ts                # formatação de moeda/data
+    types.ts                 # domain model, status transitions, calculations
+    validation.ts            # validation (balance, required fields)
+    format.ts                # money/date/size formatting
     store/
-      RequestStore.ts        # interface (contrato)
-      MockStore.ts           # driver local (JSON em .data/)
-      SharePointStore.ts     # driver SharePoint (Microsoft Graph)
-      index.ts               # factory -> escolhe driver por env
+      RequestStore.ts        # interface (contract)
+      MockStore.ts           # local driver (JSON + files in .data/)
+      SharePointStore.ts     # SharePoint driver (Microsoft Graph)
+      index.ts               # factory -> picks driver by env
 ```
 
-A UI e as rotas só conhecem a interface `RequestStore`. Trocar o driver é só
-mudar variáveis de ambiente — nenhum código de tela muda.
+The UI and API routes only know the `RequestStore` interface. Switching drivers
+is just environment variables — no screen code changes.
 
-## Conectando ao SharePoint
+### Approval gate
 
-A integração usa autenticação **app-only (client credentials)** via Microsoft
-Graph. A escolha entre app-only e login delegado por usuário ficou em aberto;
-hoje está implementado o app-only, que é o mais simples para os usuários (eles
-não precisam logar com a conta Microsoft).
+Allowed status transitions live in `ALLOWED_TRANSITIONS` (`types.ts`) and are
+checked in `PATCH /api/requests/[id]`:
 
-### 1. Registrar um app no Azure AD (Entra ID)
+```
+submitted → approved | rejected
+approved  → posted | rejected
+rejected  → submitted (reopen)
+posted    → (final)
+```
 
-1. Portal Azure → **Microsoft Entra ID** → **App registrations** → **New
+A `posted` status is only reachable from `approved`, so nothing can be posted
+without approval.
+
+## Connecting to SharePoint
+
+The integration uses **app-only (client credentials)** auth via Microsoft
+Graph. (Whether to use app-only vs. per-user Microsoft sign-in is still open;
+app-only is implemented today and is simplest for end users.)
+
+### 1. Register an app in Azure AD (Entra ID)
+
+1. Azure Portal → **Microsoft Entra ID** → **App registrations** → **New
    registration**.
-2. Anote o **Application (client) ID** e o **Directory (tenant) ID**.
-3. **Certificates &amp; secrets** → crie um **client secret** e copie o valor.
+2. Note the **Application (client) ID** and the **Directory (tenant) ID**.
+3. **Certificates &amp; secrets** → create a **client secret** and copy the value.
 4. **API permissions** → **Add a permission** → **Microsoft Graph** →
-   **Application permissions** → adicione **`Sites.ReadWrite.All`** →
-   **Grant admin consent**.
+   **Application permissions** → add **`Sites.ReadWrite.All`** → **Grant admin
+   consent**. (To narrow scope, `Sites.Selected` can be used and granted to the
+   specific site.)
 
-> Para reduzir o escopo, é possível usar `Sites.Selected` e conceder acesso
-> apenas ao site específico — exige um passo extra de autorização do site.
+### 2. Create the SharePoint List
 
-### 2. Criar a SharePoint List
+In the SharePoint site, create a List (e.g. **"Reclass and Accrual Requests"**)
+with the columns below (the **internal names** must match):
 
-No site do SharePoint, crie uma List (ex.: **"Reclass e Accrual Requests"**)
-com as colunas abaixo (os **nomes internos** precisam bater):
+| Internal name     | Type                          | Notes                                |
+| ----------------- | ----------------------------- | ------------------------------------ |
+| `Title`           | Text (already on the List)    | request title                        |
+| `ReqType`         | Text / Choice                 | `reclass` or `accrual`               |
+| `RequestorName`   | Text                          |                                      |
+| `RequestorEmail`  | Text                          |                                      |
+| `Company`         | Text                          | company / entity                     |
+| `Period`          | Text                          | accounting period `YYYY-MM`          |
+| `Currency`        | Text                          | e.g. `USD`, `BRL`                    |
+| `Reversal`        | Yes/No (boolean)              | auto-reverse                         |
+| `ReversalDate`    | Text or Date                  | reversal date                        |
+| `Justification`   | Multiline text                |                                      |
+| `LinesJson`       | Multiline text                | journal lines (JSON)                 |
+| `AttachmentsJson` | Multiline text                | attachment metadata (JSON)           |
+| `ReqStatus`       | Text / Choice                 | `submitted/approved/rejected/posted` |
+| `Reviewer`        | Text                          |                                      |
+| `ReviewNote`      | Multiline text                |                                      |
 
-| Nome interno     | Tipo                          | Observação                         |
-| ---------------- | ----------------------------- | ---------------------------------- |
-| `Title`          | Texto (já existe na List)     | título do request                  |
-| `ReqType`        | Texto / Choice                | `reclass` ou `accrual`             |
-| `RequestorName`  | Texto                         |                                    |
-| `RequestorEmail` | Texto                         |                                    |
-| `Company`        | Texto                         | empresa / entidade                 |
-| `Period`         | Texto                         | período contábil `AAAA-MM`         |
-| `Currency`       | Texto                         | ex.: `BRL`, `USD`                  |
-| `Reversal`       | Sim/Não (boolean)             | reversão automática                |
-| `ReversalDate`   | Texto ou Data                 | data da reversão                   |
-| `Justification`  | Texto multilinha              |                                    |
-| `LinesJson`      | Texto multilinha              | linhas do lançamento (JSON)        |
-| `ReqStatus`      | Texto / Choice                | `submitted/approved/rejected/posted` |
-| `Reviewer`       | Texto                         |                                    |
-| `ReviewNote`     | Texto multilinha              |                                    |
+Uploaded JV files are stored in the site's default **document library** under
+`Reclass-Accrual-JV/<requestId>/`, and referenced from `AttachmentsJson`.
+Created/updated timestamps use the item's native `Created` / `Modified` fields.
 
-As datas de criação/atualização usam os campos nativos do item do SharePoint
-(`Created` / `Modified`).
+### 3. Configure environment variables
 
-> Dica: ao criar uma coluna pela UI do SharePoint, o nome interno é gerado a
-> partir do nome de exibição. Crie com esses nomes (sem espaços/acentos) para
-> que o interno coincida, ou ajuste o mapeamento em `SharePointStore.ts`.
-
-### 3. Configurar variáveis de ambiente
-
-Copie `.env.example` para `.env.local` e preencha:
+Copy `.env.example` to `.env.local` and fill in:
 
 ```bash
 STORAGE_DRIVER=sharepoint
@@ -115,28 +138,27 @@ SP_TENANT_ID=...
 SP_CLIENT_ID=...
 SP_CLIENT_SECRET=...
 SP_HOSTNAME=contoso.sharepoint.com
-SP_SITE_PATH=/sites/Financas
-SP_LIST_NAME=Reclass e Accrual Requests
+SP_SITE_PATH=/sites/Finance
+SP_LIST_NAME=Reclass and Accrual Requests
 ```
 
-Reinicie o app. Agora cada request submetido vira um item na SharePoint List,
-e a listagem/detalhe leem direto de lá.
+Restart the app. Every submitted request becomes an item in the SharePoint
+List, and the list/detail views read straight from it.
 
-## Build de produção
+## Production build
 
 ```bash
 npm run build
 npm run start
 ```
 
-Hospede em Vercel, Azure App Service, container, etc. Defina as variáveis de
-ambiente acima no provedor. O driver `mock` grava em disco local e serve só
-para desenvolvimento — em produção use `sharepoint`.
+Host on Vercel, Azure App Service, a container, etc. Set the variables above in
+the provider. The `mock` driver writes to local disk and is for development
+only — use `sharepoint` in production.
 
-## Próximos passos sugeridos
+## Suggested next steps
 
-- **Login delegado (SSO Microsoft)** caso queira vincular cada request ao
-  usuário real e respeitar permissões do SharePoint.
-- Anexos/documentos de suporte (Document Library do SharePoint).
-- Notificações por e-mail/Teams quando um request muda de status.
-- Exportação para Excel para o time financeiro.
+- **Delegated sign-in (Microsoft SSO)** to tie each request to the real user
+  and respect SharePoint permissions.
+- Email / Teams notifications on status changes.
+- Reporting and Excel export for the finance team.

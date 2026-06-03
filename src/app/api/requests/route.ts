@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ errors: ["JSON invalido."] }, { status: 400 });
+    return NextResponse.json({ errors: ["Invalid JSON."] }, { status: 400 });
   }
 
   const result = validateNewRequest(body);

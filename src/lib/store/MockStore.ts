@@ -1,15 +1,21 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { NewRequestInput, PostingRequest, StatusPatch } from "../types";
-import { RequestStore } from "./RequestStore";
+import { Attachment, NewRequestInput, PostingRequest, StatusPatch } from "../types";
+import {
+  AttachmentDownload,
+  RequestStore,
+  UploadFile,
+} from "./RequestStore";
 
-// Store de desenvolvimento: persiste em .data/requests.json.
-// Suficiente para rodar o app inteiro sem nenhuma credencial de SharePoint.
+// Development store: persists to .data/requests.json and saves uploaded files
+// under .data/attachments/. Enough to run the whole app with no SharePoint
+// credentials.
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "requests.json");
+const FILES_DIR = path.join(DATA_DIR, "attachments");
 
-// Serializa escritas concorrentes (read-modify-write) numa unica fila.
+// Serialize concurrent read-modify-write into a single queue.
 let writeChain: Promise<unknown> = Promise.resolve();
 
 export class MockStore implements RequestStore {
@@ -28,6 +34,7 @@ export class MockStore implements RequestStore {
     const record: PostingRequest = {
       ...input,
       id: randomUUID(),
+      attachments: [],
       status: "submitted",
       createdAt: now,
       updatedAt: now,
@@ -56,19 +63,80 @@ export class MockStore implements RequestStore {
     });
     return updated;
   }
+
+  async addAttachment(id: string, file: UploadFile): Promise<Attachment | null> {
+    const attachmentId = randomUUID();
+    const dir = path.join(FILES_DIR, id);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, attachmentId), file.data);
+
+    const meta: Attachment = {
+      id: attachmentId,
+      name: file.name,
+      contentType: file.contentType,
+      size: file.data.length,
+      uploadedAt: new Date().toISOString(),
+    };
+
+    let found = false;
+    await mutate((all) => {
+      const idx = all.findIndex((r) => r.id === id);
+      if (idx === -1) return all;
+      found = true;
+      all[idx].attachments = [...(all[idx].attachments ?? []), meta];
+      all[idx].updatedAt = new Date().toISOString();
+      return all;
+    });
+    if (!found) {
+      await fs.rm(path.join(dir, attachmentId), { force: true });
+      return null;
+    }
+    return meta;
+  }
+
+  async getAttachment(id: string, attachmentId: string): Promise<AttachmentDownload | null> {
+    const req = await this.get(id);
+    const meta = req?.attachments.find((a) => a.id === attachmentId);
+    if (!meta) return null;
+    try {
+      const data = await fs.readFile(path.join(FILES_DIR, id, attachmentId));
+      return { name: meta.name, contentType: meta.contentType, data };
+    } catch {
+      return null;
+    }
+  }
+
+  async removeAttachment(id: string, attachmentId: string): Promise<boolean> {
+    let removed = false;
+    await mutate((all) => {
+      const idx = all.findIndex((r) => r.id === id);
+      if (idx === -1) return all;
+      const before = all[idx].attachments?.length ?? 0;
+      all[idx].attachments = (all[idx].attachments ?? []).filter((a) => a.id !== attachmentId);
+      removed = (all[idx].attachments.length ?? 0) < before;
+      if (removed) all[idx].updatedAt = new Date().toISOString();
+      return all;
+    });
+    if (removed) {
+      await fs.rm(path.join(FILES_DIR, id, attachmentId), { force: true });
+    }
+    return removed;
+  }
 }
 
 async function readAll(): Promise<PostingRequest[]> {
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
-    return JSON.parse(raw) as PostingRequest[];
+    const all = JSON.parse(raw) as PostingRequest[];
+    // Backfill attachments for records created before the field existed.
+    return all.map((r) => ({ ...r, attachments: r.attachments ?? [] }));
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
   }
 }
 
-// Aplica uma transformacao atomica sobre o arquivo inteiro.
+// Apply an atomic transformation over the whole file.
 function mutate(fn: (all: PostingRequest[]) => PostingRequest[]): Promise<void> {
   writeChain = writeChain.then(async () => {
     const all = await readAll();

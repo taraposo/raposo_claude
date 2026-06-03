@@ -28,21 +28,20 @@ export default function ReviewActions({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError((data.errors ?? ["Erro ao atualizar."]).join(" "));
+        setError((data.errors ?? ["Update failed."]).join(" "));
         setBusy(false);
         return;
       }
       router.refresh();
       setBusy(false);
     } catch {
-      setError("Falha de rede.");
+      setError("Network error.");
       setBusy(false);
     }
   }
 
-  const isFinal = status === "posted";
-  if (isFinal) {
-    return <p className="muted">Request lancado. Nenhuma acao adicional disponivel.</p>;
+  if (status === "posted") {
+    return <p className="muted">Request posted. No further actions available.</p>;
   }
 
   return (
@@ -50,11 +49,11 @@ export default function ReviewActions({
       {error && <div className="alert alert-error">{error}</div>}
       <div className="form-grid" style={{ marginBottom: 16 }}>
         <div className="field">
-          <label htmlFor="reviewer">Revisor</label>
+          <label htmlFor="reviewer">Reviewer</label>
           <input id="reviewer" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="reviewNote">Comentario da revisao</label>
+          <label htmlFor="reviewNote">Review note</label>
           <input id="reviewNote" value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} />
         </div>
       </div>
@@ -62,24 +61,34 @@ export default function ReviewActions({
         {status === "submitted" && (
           <>
             <button className="btn btn-success" disabled={busy} onClick={() => patch("approved")}>
-              Aprovar
+              Approve
             </button>
             <button className="btn btn-danger" disabled={busy} onClick={() => patch("rejected")}>
-              Rejeitar
+              Reject
             </button>
           </>
         )}
         {status === "approved" && (
-          <button className="btn btn-primary" disabled={busy} onClick={() => patch("posted")}>
-            Marcar como lancado
-          </button>
+          <>
+            <button className="btn btn-primary" disabled={busy} onClick={() => patch("posted")}>
+              Mark as posted
+            </button>
+            <button className="btn btn-danger" disabled={busy} onClick={() => patch("rejected")}>
+              Reject
+            </button>
+          </>
         )}
         {status === "rejected" && (
           <button className="btn btn-ghost" disabled={busy} onClick={() => patch("submitted")}>
-            Reabrir (voltar para submetido)
+            Reopen (back to submitted)
           </button>
         )}
       </div>
+      {status === "submitted" && (
+        <p className="muted" style={{ marginTop: 12, fontSize: 13 }}>
+          This entry can only be posted after it is approved.
+        </p>
+      )}
     </div>
   );
 }

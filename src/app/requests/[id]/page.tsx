@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { getStore } from "@/lib/store";
 import {
   REQUEST_TYPE_LABEL,
+  RequestStatus,
   STATUS_LABEL,
   sumCredits,
   sumDebits,
 } from "@/lib/types";
 import { formatMoney, formatDate } from "@/lib/format";
 import ReviewActions from "@/components/ReviewActions";
+import Attachments from "@/components/Attachments";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export default async function RequestDetailPage({
       <div className="page-head">
         <div>
           <Link href="/" className="muted">
-            &larr; Voltar
+            &larr; Back
           </Link>
           <h1 style={{ marginTop: 6 }}>{r.title}</h1>
           <p>
@@ -40,25 +42,27 @@ export default async function RequestDetailPage({
         </div>
       </div>
 
+      <Stepper status={r.status} />
+
       <div className="card" style={{ padding: 24, marginBottom: 20 }}>
         <div className="detail-grid">
-          <Item label="Empresa / Entidade" value={r.company} />
-          <Item label="Periodo" value={r.period} />
-          <Item label="Moeda" value={r.currency} />
-          <Item label="Solicitante" value={r.requestorName} />
-          <Item label="E-mail" value={r.requestorEmail} />
-          <Item label="Reversao" value={r.reversal ? `Sim${r.reversalDate ? ` (${r.reversalDate})` : ""}` : "Nao"} />
-          <Item label="Criado em" value={formatDate(r.createdAt)} />
-          <Item label="Atualizado em" value={formatDate(r.updatedAt)} />
-          {r.reviewer && <Item label="Revisor" value={r.reviewer} />}
+          <Item label="Company / Entity" value={r.company} />
+          <Item label="Period" value={r.period} />
+          <Item label="Currency" value={r.currency} />
+          <Item label="Requestor" value={r.requestorName} />
+          <Item label="Email" value={r.requestorEmail} />
+          <Item label="Reversal" value={r.reversal ? `Yes${r.reversalDate ? ` (${r.reversalDate})` : ""}` : "No"} />
+          <Item label="Created" value={formatDate(r.createdAt)} />
+          <Item label="Updated" value={formatDate(r.updatedAt)} />
+          {r.reviewer && <Item label="Reviewer" value={r.reviewer} />}
         </div>
 
-        <div className="section-title">Justificativa</div>
+        <div className="section-title">Justification</div>
         <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{r.justification}</p>
 
         {r.reviewNote && (
           <>
-            <div className="section-title">Comentario da revisao</div>
+            <div className="section-title">Review note</div>
             <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{r.reviewNote}</p>
           </>
         )}
@@ -68,11 +72,11 @@ export default async function RequestDetailPage({
         <table className="data">
           <thead>
             <tr>
-              <th>Conta</th>
-              <th>Centro de custo</th>
-              <th>Descricao</th>
-              <th className="num">Debito</th>
-              <th className="num">Credito</th>
+              <th>Account</th>
+              <th>Cost center</th>
+              <th>Description</th>
+              <th className="num">Debit</th>
+              <th className="num">Credit</th>
             </tr>
           </thead>
           <tbody>
@@ -94,9 +98,16 @@ export default async function RequestDetailPage({
         </table>
       </div>
 
+      <div className="card" style={{ padding: 24, marginBottom: 20 }}>
+        <div className="section-title" style={{ marginTop: 0 }}>
+          Journal Voucher &amp; attachments
+        </div>
+        <Attachments requestId={r.id} attachments={r.attachments} />
+      </div>
+
       <div className="card" style={{ padding: 24 }}>
         <div className="section-title" style={{ marginTop: 0 }}>
-          Revisao
+          Approval
         </div>
         <ReviewActions id={r.id} status={r.status} />
       </div>
@@ -109,6 +120,35 @@ function Item({ label, value }: { label: string; value: string }) {
     <div className="item">
       <label>{label}</label>
       <div className="value">{value || "-"}</div>
+    </div>
+  );
+}
+
+// Visual approval flow: Submitted -> Approved -> Posted (Rejected shown apart).
+function Stepper({ status }: { status: RequestStatus }) {
+  const steps: { key: RequestStatus; label: string }[] = [
+    { key: "submitted", label: "Submitted" },
+    { key: "approved", label: "Approved" },
+    { key: "posted", label: "Posted" },
+  ];
+  const order: RequestStatus[] = ["submitted", "approved", "posted"];
+  const currentIdx = order.indexOf(status);
+  const rejected = status === "rejected";
+
+  return (
+    <div className="stepper">
+      {steps.map((s, i) => {
+        const done = !rejected && currentIdx >= i;
+        const active = !rejected && currentIdx === i;
+        return (
+          <div key={s.key} className={`step ${done ? "done" : ""} ${active ? "active" : ""}`}>
+            <span className="dot">{done ? "✓" : i + 1}</span>
+            <span className="step-label">{s.label}</span>
+            {i < steps.length - 1 && <span className="bar" />}
+          </div>
+        );
+      })}
+      {rejected && <span className="badge badge-rejected" style={{ marginLeft: 12 }}>Rejected</span>}
     </div>
   );
 }

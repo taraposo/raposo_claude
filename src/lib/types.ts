@@ -1,28 +1,51 @@
-// Modelo de dominio dos requests de lancamento contabil.
+// Domain model for accounting posting requests.
 
 export type RequestType = "reclass" | "accrual";
 
 export type RequestStatus = "submitted" | "approved" | "rejected" | "posted";
 
 export const REQUEST_TYPE_LABEL: Record<RequestType, string> = {
-  reclass: "Reclassificacao",
+  reclass: "Reclassification",
   accrual: "Accrual",
 };
 
 export const STATUS_LABEL: Record<RequestStatus, string> = {
-  submitted: "Submetido",
-  approved: "Aprovado",
-  rejected: "Rejeitado",
-  posted: "Lancado",
+  submitted: "Submitted",
+  approved: "Approved",
+  rejected: "Rejected",
+  posted: "Posted",
 };
 
-// Uma linha do lancamento (partida dobrada): debito e credito em contas.
+// Allowed status transitions. A request can only be POSTED after it has been
+// APPROVED — this is the core approval gate, enforced server-side.
+export const ALLOWED_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
+  submitted: ["approved", "rejected"],
+  approved: ["posted", "rejected"],
+  rejected: ["submitted"],
+  posted: [],
+};
+
+export function canTransition(from: RequestStatus, to: RequestStatus): boolean {
+  return ALLOWED_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+// A journal line (double-entry): a debit or a credit against an account.
 export interface JournalLine {
-  account: string; // conta contabil (GL account)
-  costCenter?: string; // centro de custo
+  account: string; // GL account
+  costCenter?: string;
   description?: string;
   debit: number;
   credit: number;
+}
+
+// Metadata for an attached file (e.g. the Journal Voucher / JV).
+export interface Attachment {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  uploadedAt: string; // ISO
+  url?: string; // external URL (SharePoint document library), when applicable
 }
 
 export interface PostingRequest {
@@ -31,13 +54,14 @@ export interface PostingRequest {
   title: string;
   requestorName: string;
   requestorEmail: string;
-  company: string; // entidade / empresa
-  period: string; // periodo contabil, ex: "2026-06"
-  currency: string; // ex: "BRL", "USD"
-  reversal: boolean; // accruals normalmente revertem no periodo seguinte
-  reversalDate?: string; // data da reversao (quando reversal = true)
+  company: string; // legal entity / company
+  period: string; // accounting period, e.g. "2026-06"
+  currency: string; // e.g. "USD", "BRL"
+  reversal: boolean; // accruals usually auto-reverse next period
+  reversalDate?: string;
   justification: string;
   lines: JournalLine[];
+  attachments: Attachment[];
   status: RequestStatus;
   reviewer?: string;
   reviewNote?: string;
@@ -45,7 +69,7 @@ export interface PostingRequest {
   updatedAt: string; // ISO
 }
 
-// Payload enviado pelo formulario para criar um request.
+// Payload submitted by the form to create a request.
 export interface NewRequestInput {
   type: RequestType;
   title: string;
@@ -60,14 +84,14 @@ export interface NewRequestInput {
   lines: JournalLine[];
 }
 
-// Patch de revisao (aprovar / rejeitar / marcar como lancado).
+// Review patch (approve / reject / mark posted / reopen).
 export interface StatusPatch {
   status: RequestStatus;
   reviewer?: string;
   reviewNote?: string;
 }
 
-// Helpers de calculo --------------------------------------------------------
+// Calculation helpers --------------------------------------------------------
 
 export function sumDebits(lines: JournalLine[]): number {
   return round2(lines.reduce((acc, l) => acc + (Number(l.debit) || 0), 0));

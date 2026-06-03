@@ -35,7 +35,7 @@ export default function NewRequestPage() {
   const [requestorEmail, setRequestorEmail] = useState("");
   const [company, setCompany] = useState("");
   const [period, setPeriod] = useState(currentPeriod());
-  const [currency, setCurrency] = useState("BRL");
+  const [currency, setCurrency] = useState("USD");
   const [reversal, setReversal] = useState(false);
   const [reversalDate, setReversalDate] = useState("");
   const [justification, setJustification] = useState("");
@@ -97,10 +97,10 @@ export default function NewRequestPage() {
         return;
       }
       const data = await res.json().catch(() => ({}));
-      setErrors(data.errors ?? ["Erro ao salvar o request."]);
+      setErrors(data.errors ?? ["Failed to save the request."]);
       setSubmitting(false);
     } catch {
-      setErrors(["Falha de rede ao enviar o request."]);
+      setErrors(["Network error while submitting the request."]);
       setSubmitting(false);
     }
   }
@@ -109,14 +109,14 @@ export default function NewRequestPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Novo request</h1>
-          <p>Abra um pedido de reclassificacao ou accrual para revisao e lancamento.</p>
+          <h1>New request</h1>
+          <p>Open a reclassification or accrual request for review and posting.</p>
         </div>
       </div>
 
       {errors.length > 0 && (
         <div className="alert alert-error">
-          Corrija os itens abaixo:
+          Please fix the items below:
           <ul>
             {errors.map((er, i) => (
               <li key={i}>{er}</li>
@@ -129,28 +129,28 @@ export default function NewRequestPage() {
         <div className="card" style={{ padding: 24 }}>
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="type">Tipo de request</label>
+              <label htmlFor="type">Request type</label>
               <select id="type" value={type} onChange={(e) => setType(e.target.value as RequestType)}>
-                <option value="reclass">Reclassificacao</option>
+                <option value="reclass">Reclassification</option>
                 <option value="accrual">Accrual</option>
               </select>
             </div>
             <div className="field">
-              <label htmlFor="title">Titulo</label>
+              <label htmlFor="title">Title</label>
               <input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex: Reclass de despesas de marketing Q2"
+                placeholder="e.g. Reclass of Q2 marketing expenses"
               />
             </div>
 
             <div className="field">
-              <label htmlFor="reqName">Solicitante</label>
+              <label htmlFor="reqName">Requestor</label>
               <input id="reqName" value={requestorName} onChange={(e) => setRequestorName(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="reqEmail">E-mail do solicitante</label>
+              <label htmlFor="reqEmail">Requestor email</label>
               <input
                 id="reqEmail"
                 type="email"
@@ -160,16 +160,16 @@ export default function NewRequestPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="company">Empresa / Entidade</label>
+              <label htmlFor="company">Company / Entity</label>
               <input id="company" value={company} onChange={(e) => setCompany(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="period">Periodo contabil (AAAA-MM)</label>
+              <label htmlFor="period">Accounting period (YYYY-MM)</label>
               <input id="period" value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="2026-06" />
             </div>
 
             <div className="field">
-              <label htmlFor="currency">Moeda</label>
+              <label htmlFor="currency">Currency</label>
               <input
                 id="currency"
                 value={currency}
@@ -178,7 +178,7 @@ export default function NewRequestPage() {
               />
             </div>
             <div className="field">
-              <label>Reversao automatica</label>
+              <label>Auto-reverse</label>
               <label style={{ fontWeight: 400, display: "flex", gap: 8, alignItems: "center" }}>
                 <input
                   type="checkbox"
@@ -186,13 +186,13 @@ export default function NewRequestPage() {
                   onChange={(e) => setReversal(e.target.checked)}
                   style={{ width: "auto" }}
                 />
-                Reverter este lancamento (tipico em accruals)
+                Reverse this entry (typical for accruals)
               </label>
             </div>
 
             {reversal && (
               <div className="field">
-                <label htmlFor="reversalDate">Data da reversao</label>
+                <label htmlFor="reversalDate">Reversal date</label>
                 <input
                   id="reversalDate"
                   type="date"
@@ -203,28 +203,28 @@ export default function NewRequestPage() {
             )}
 
             <div className="field full">
-              <label htmlFor="justification">Justificativa</label>
+              <label htmlFor="justification">Justification</label>
               <textarea
                 id="justification"
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
-                placeholder="Explique o motivo do lancamento, referencias, documentos de suporte, etc."
+                placeholder="Explain the reason for the entry, references, supporting documents, etc."
               />
             </div>
           </div>
 
-          <div className="section-title">Linhas do lancamento</div>
+          <div className="section-title">Journal lines</div>
           <table className="data lines-table">
             <thead>
               <tr>
-                <th style={{ width: "20%" }}>Conta</th>
-                <th style={{ width: "16%" }}>Centro de custo</th>
-                <th>Descricao</th>
+                <th style={{ width: "20%" }}>Account</th>
+                <th style={{ width: "16%" }}>Cost center</th>
+                <th>Description</th>
                 <th style={{ width: "15%" }} className="num">
-                  Debito
+                  Debit
                 </th>
                 <th style={{ width: "15%" }} className="num">
-                  Credito
+                  Credit
                 </th>
                 <th style={{ width: 40 }} />
               </tr>
@@ -266,7 +266,7 @@ export default function NewRequestPage() {
                       type="button"
                       className="btn btn-ghost"
                       onClick={() => removeLine(i)}
-                      title="Remover linha"
+                      title="Remove line"
                       style={{ padding: "4px 9px" }}
                     >
                       &times;
@@ -278,7 +278,7 @@ export default function NewRequestPage() {
                 <td colSpan={3}>
                   Total{" "}
                   <span className={totals.balanced ? "balance-ok" : "balance-bad"}>
-                    {totals.balanced ? "(balanceado)" : "(nao balanceado)"}
+                    {totals.balanced ? "(balanced)" : "(not balanced)"}
                   </span>
                 </td>
                 <td className="num">{formatMoney(totals.debit, currency)}</td>
@@ -290,16 +290,20 @@ export default function NewRequestPage() {
 
           <div style={{ marginTop: 12 }}>
             <button type="button" className="btn btn-ghost" onClick={addLine}>
-              + Adicionar linha
+              + Add line
             </button>
           </div>
 
-          <div className="actions" style={{ marginTop: 24, justifyContent: "flex-end" }}>
+          <p className="muted" style={{ marginTop: 16, fontSize: 13 }}>
+            You can attach the Journal Voucher (JV) after submitting, on the request page.
+          </p>
+
+          <div className="actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
             <button type="button" className="btn btn-ghost" onClick={() => router.push("/")}>
-              Cancelar
+              Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? "Enviando..." : "Submeter request"}
+              {submitting ? "Submitting..." : "Submit request"}
             </button>
           </div>
         </div>

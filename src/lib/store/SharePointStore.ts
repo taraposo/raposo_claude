@@ -1,27 +1,28 @@
-import { NewRequestInput, PostingRequest, RequestStatus, RequestType, StatusPatch } from "../types";
-import { RequestStore } from "./RequestStore";
+import { Attachment, NewRequestInput, PostingRequest, RequestStatus, RequestType, StatusPatch } from "../types";
+import { AttachmentDownload, RequestStore, UploadFile } from "./RequestStore";
 
-// Implementacao que persiste cada request como um item de uma SharePoint List,
-// usando a Microsoft Graph API com autenticacao app-only (client credentials).
+// Persists each request as an item in a SharePoint List via Microsoft Graph,
+// using app-only (client credentials) auth. Attached files (the JV) are stored
+// in the site's default document library and referenced from the list item.
 //
-// Mapeamento de colunas da List (nomes internos) -> campos do dominio:
-//   Title          -> title         (coluna padrao da List)
-//   ReqType        -> type          ("reclass" | "accrual")
+// List columns (internal names) -> domain fields:
+//   Title          -> title          (default List column)
+//   ReqType        -> type           ("reclass" | "accrual")
 //   RequestorName  -> requestorName
 //   RequestorEmail -> requestorEmail
 //   Company        -> company
-//   Period         -> period        (AAAA-MM)
+//   Period         -> period         (YYYY-MM)
 //   Currency       -> currency
-//   Reversal       -> reversal       (Yes/No)
+//   Reversal       -> reversal        (Yes/No)
 //   ReversalDate   -> reversalDate
-//   Justification  -> justification  (multiline)
-//   LinesJson      -> lines          (multiline, JSON serializado)
+//   Justification  -> justification   (multiline)
+//   LinesJson      -> lines           (multiline, serialized JSON)
+//   AttachmentsJson-> attachments     (multiline, serialized JSON)
 //   ReqStatus      -> status
 //   Reviewer       -> reviewer
 //   ReviewNote     -> reviewNote
 //
-// Datas createdAt/updatedAt usam os campos nativos do item (createdDateTime /
-// lastModifiedDateTime).
+// createdAt/updatedAt use the item's native createdDateTime/lastModifiedDateTime.
 
 interface SpConfig {
   tenantId: string;
@@ -38,6 +39,13 @@ interface GraphItem {
   lastModifiedDateTime: string;
   fields: Record<string, unknown>;
 }
+
+// Stored shape carries an extra driveItemId so we can download/delete the file.
+interface StoredAttachment extends Attachment {
+  driveItemId?: string;
+}
+
+const UPLOAD_FOLDER = "Reclass-Accrual-JV";
 
 export class SharePointStore implements RequestStore {
   private cfg: SpConfig;
@@ -60,8 +68,7 @@ export class SharePointStore implements RequestStore {
     const { siteId, listId } = await this.resolveList();
     const url = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${listId}/items/${id}?expand=fields`;
     try {
-      const item = await this.graph<GraphItem>(url);
-      return mapItem(item);
+      return mapItem(await this.graph<GraphItem>(url));
     } catch (err) {
       if (err instanceof GraphError && err.status === 404) return null;
       throw err;
@@ -94,7 +101,77 @@ export class SharePointStore implements RequestStore {
     return this.get(id);
   }
 
+  async addAttachment(id: string, file: UploadFile): Promise<Attachment | null> {
+    const req = await this.get(id);
+    if (!req) return null;
+    const { siteId } = await this.resolveList();
+
+    // Upload binary to the document library (simple upload, <4MB recommended).
+    const safeName = file.name.replace(/[\\/:*?"<>|]/g, "_");
+    const uploadUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/drive/root:/${UPLOAD_FOLDER}/${id}/${encodeURIComponent(safeName)}:/content`;
+    const drive = await this.graph<{ id: string; webUrl: string; size: number }>(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.contentType || "application/octet-stream" },
+      body: file.data as unknown as BodyInit,
+    });
+
+    const meta: StoredAttachment = {
+      id: drive.id,
+      driveItemId: drive.id,
+      name: file.name,
+      contentType: file.contentType,
+      size: drive.size ?? file.data.length,
+      uploadedAt: new Date().toISOString(),
+      url: drive.webUrl,
+    };
+
+    const attachments = [...readAttachments(req), meta];
+    await this.patchFields(id, { AttachmentsJson: JSON.stringify(attachments) });
+    return meta;
+  }
+
+  async getAttachment(id: string, attachmentId: string): Promise<AttachmentDownload | null> {
+    const req = await this.get(id);
+    const meta = readAttachments(req).find((a) => a.id === attachmentId);
+    if (!meta?.driveItemId) return null;
+    const { siteId } = await this.resolveList();
+    const token = await this.accessToken();
+    const res = await fetch(
+      `https://graph.microsoft.com/v1.0/sites/${siteId}/drive/items/${meta.driveItemId}/content`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!res.ok) return null;
+    const data = Buffer.from(await res.arrayBuffer());
+    return { name: meta.name, contentType: meta.contentType, data };
+  }
+
+  async removeAttachment(id: string, attachmentId: string): Promise<boolean> {
+    const req = await this.get(id);
+    if (!req) return false;
+    const list = readAttachments(req);
+    const meta = list.find((a) => a.id === attachmentId);
+    if (!meta) return false;
+    const { siteId } = await this.resolveList();
+    if (meta.driveItemId) {
+      await this.graph(`https://graph.microsoft.com/v1.0/sites/${siteId}/drive/items/${meta.driveItemId}`, {
+        method: "DELETE",
+      }).catch(() => undefined);
+    }
+    await this.patchFields(id, {
+      AttachmentsJson: JSON.stringify(list.filter((a) => a.id !== attachmentId)),
+    });
+    return true;
+  }
+
   // --- infra ---------------------------------------------------------------
+
+  private async patchFields(id: string, fields: Record<string, unknown>): Promise<void> {
+    const { siteId, listId } = await this.resolveList();
+    await this.graph(
+      `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${listId}/items/${id}/fields`,
+      { method: "PATCH", body: JSON.stringify(fields) },
+    );
+  }
 
   private async resolveList(): Promise<{ siteId: string; listId: string }> {
     if (!this.siteId) {
@@ -106,7 +183,7 @@ export class SharePointStore implements RequestStore {
       const listsUrl = `https://graph.microsoft.com/v1.0/sites/${this.siteId}/lists?$filter=displayName eq '${this.cfg.listName.replace(/'/g, "''")}'`;
       const lists = await this.graph<{ value: { id: string }[] }>(listsUrl);
       if (!lists.value.length) {
-        throw new Error(`SharePoint List "${this.cfg.listName}" nao encontrada no site.`);
+        throw new Error(`SharePoint List "${this.cfg.listName}" not found in the site.`);
       }
       this.listId = lists.value[0].id;
     }
@@ -130,30 +207,22 @@ export class SharePointStore implements RequestStore {
       body,
     });
     if (!res.ok) {
-      throw new Error(`Falha ao obter token do Azure AD: ${res.status} ${await res.text()}`);
+      throw new Error(`Failed to obtain Azure AD token: ${res.status} ${await res.text()}`);
     }
     const json = (await res.json()) as { access_token: string; expires_in: number };
-    this.token = {
-      value: json.access_token,
-      expiresAt: Date.now() + json.expires_in * 1000,
-    };
+    this.token = { value: json.access_token, expiresAt: Date.now() + json.expires_in * 1000 };
     return this.token.value;
   }
 
   private async graph<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
     const token = await this.accessToken();
-    const res = await fetch(url, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...(init.headers ?? {}),
-      },
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      throw new GraphError(res.status, await res.text());
-    }
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+      ...(init.headers as Record<string, string> | undefined),
+    };
+    if (init.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    const res = await fetch(url, { ...init, headers, cache: "no-store" });
+    if (!res.ok) throw new GraphError(res.status, await res.text());
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   }
@@ -178,18 +247,17 @@ function toFields(input: NewRequestInput, status: RequestStatus): Record<string,
     ReversalDate: input.reversalDate ?? null,
     Justification: input.justification,
     LinesJson: JSON.stringify(input.lines),
+    AttachmentsJson: "[]",
     ReqStatus: status,
   };
 }
 
+function readAttachments(req: PostingRequest | null): StoredAttachment[] {
+  return ((req?.attachments ?? []) as StoredAttachment[]) ?? [];
+}
+
 function mapItem(item: GraphItem): PostingRequest {
   const f = item.fields ?? {};
-  let lines: PostingRequest["lines"] = [];
-  try {
-    lines = f.LinesJson ? JSON.parse(String(f.LinesJson)) : [];
-  } catch {
-    lines = [];
-  }
   return {
     id: item.id,
     title: str(f.Title),
@@ -202,13 +270,22 @@ function mapItem(item: GraphItem): PostingRequest {
     reversal: Boolean(f.Reversal),
     reversalDate: f.ReversalDate ? str(f.ReversalDate) : undefined,
     justification: str(f.Justification),
-    lines,
+    lines: parseJson(f.LinesJson, []),
+    attachments: parseJson(f.AttachmentsJson, []),
     status: (str(f.ReqStatus) as RequestStatus) || "submitted",
     reviewer: f.Reviewer ? str(f.Reviewer) : undefined,
     reviewNote: f.ReviewNote ? str(f.ReviewNote) : undefined,
     createdAt: item.createdDateTime,
     updatedAt: item.lastModifiedDateTime,
   };
+}
+
+function parseJson<T>(raw: unknown, fallback: T): T {
+  try {
+    return raw ? (JSON.parse(String(raw)) as T) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function str(v: unknown): string {

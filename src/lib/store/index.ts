@@ -18,7 +18,7 @@ export function getStore(): RequestStore {
       clientSecret: required("SP_CLIENT_SECRET"),
       hostname: required("SP_HOSTNAME"),
       sitePath: required("SP_SITE_PATH"),
-      listName: process.env.SP_LIST_NAME || "Reclass e Accrual Requests",
+      listName: process.env.SP_LIST_NAME || "Reclass and Accrual Requests",
     });
   } else {
     instance = new MockStore();
@@ -30,9 +30,7 @@ export function getStore(): RequestStore {
 function required(name: string): string {
   const v = process.env[name];
   if (!v) {
-    throw new Error(
-      `Variavel de ambiente ${name} e obrigatoria quando STORAGE_DRIVER=sharepoint.`,
-    );
+    throw new Error(`Environment variable ${name} is required when STORAGE_DRIVER=sharepoint.`);
   }
   return v;
 }

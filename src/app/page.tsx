@@ -13,31 +13,31 @@ export default async function HomePage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Requests de lancamento</h1>
-          <p>Reclassificacoes e accruals submetidos para revisao e lancamento.</p>
+          <h1>Posting requests</h1>
+          <p>Reclassifications and accruals submitted for review and posting.</p>
         </div>
         <Link href="/new" className="btn btn-primary">
-          + Novo request
+          + New request
         </Link>
       </div>
 
       <div className="card">
         {requests.length === 0 ? (
           <div className="empty">
-            Nenhum request ainda. <Link href="/new">Abrir o primeiro</Link>.
+            No requests yet. <Link href="/new">Open the first one</Link>.
           </div>
         ) : (
           <table className="data">
             <thead>
               <tr>
-                <th>Titulo</th>
-                <th>Tipo</th>
-                <th>Empresa</th>
-                <th>Periodo</th>
-                <th className="num">Valor</th>
-                <th>Solicitante</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Company</th>
+                <th>Period</th>
+                <th className="num">Amount</th>
+                <th>Requestor</th>
                 <th>Status</th>
-                <th>Criado em</th>
+                <th>Created</th>
               </tr>
             </thead>
             <tbody>

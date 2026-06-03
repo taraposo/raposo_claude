@@ -3,25 +3,25 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Portal de Reclass & Accrual",
-  description: "Abertura de requests de lancamentos contabeis (reclass e accrual) com armazenamento em SharePoint.",
+  title: "Reclass & Accrual Portal",
+  description: "Open requests for accounting reclass and accrual postings, stored in SharePoint.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="en">
       <body>
         <header className="site-header">
           <div className="inner">
             <Link href="/" className="brand">
-              Portal <span>Reclass &amp; Accrual</span>
+              Reclass &amp; Accrual <span>Portal</span>
             </Link>
             <nav className="actions">
               <Link href="/" className="btn btn-ghost">
                 Requests
               </Link>
               <Link href="/new" className="btn btn-primary">
-                + Novo request
+                + New request
               </Link>
             </nav>
           </div>
