@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reclass &amp; Accrual Portal — Interactive Demo</title>
+<style>
+  :root{
+    --bg:#f4f6fb;--surface:#fff;--border:#e2e8f0;--text:#1e293b;--muted:#64748b;
+    --primary:#2563eb;--primary-dark:#1d4ed8;--danger:#dc2626;--success:#16a34a;
+    --warning:#d97706;--radius:10px;--shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;}
+  a{color:var(--primary);text-decoration:none;cursor:pointer;}
+  a:hover{text-decoration:underline;}
+  .demo-ribbon{background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;font-size:13px;text-align:center;padding:6px 12px;}
+  .demo-ribbon b{font-weight:700;}
+  .site-header{background:var(--surface);border-bottom:1px solid var(--border);}
+  .site-header .inner{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .brand{font-weight:700;font-size:17px;color:var(--text);cursor:pointer;}
+  .brand span{color:var(--primary);}
+  .container{max-width:1080px;margin:0 auto;padding:28px 24px 64px;}
+  .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:16px;}
+  .page-head h1{font-size:22px;margin:0;}
+  .page-head p{margin:4px 0 0;color:var(--muted);font-size:14px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:1px solid var(--border);font-size:14px;font-weight:600;cursor:pointer;background:var(--surface);color:var(--text);transition:background .15s,border-color .15s;}
+  .btn-primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);}
+  .btn-success{background:var(--success);color:#fff;border-color:var(--success);}
+  .btn-danger{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .btn-ghost:hover{background:var(--bg);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  table.data{width:100%;border-collapse:collapse;font-size:14px;}
+  table.data th,table.data td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);}
+  table.data th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#f8fafc;}
+  table.data tr:last-child td{border-bottom:none;}
+  table.data tbody tr:hover{background:#f8fafc;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+  .badge-submitted{background:#e0edff;color:#1d4ed8;}
+  .badge-approved{background:#dcfce7;color:#15803d;}
+  .badge-rejected{background:#fee2e2;color:#b91c1c;}
+  .badge-posted{background:#ede9fe;color:#6d28d9;}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:var(--muted);}
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:13px;font-weight:600;color:var(--text);}
+  .field input,.field select,.field textarea{padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:var(--text);}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .field textarea{resize:vertical;min-height:72px;}
+  .section-title{font-size:15px;font-weight:700;margin:28px 0 12px;}
+  .lines-table input{width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;}
+  .lines-table td{padding:6px 6px;}
+  .balance-row td{font-weight:700;background:#f8fafc;}
+  .balance-ok{color:var(--success);} .balance-bad{color:var(--danger);}
+  .alert{border-radius:8px;padding:12px 14px;font-size:14px;margin-bottom:16px;}
+  .alert-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;}
+  .alert-error ul{margin:6px 0 0;padding-left:18px;}
+  .muted{color:var(--muted);}
+  .empty{padding:48px 24px;text-align:center;color:var(--muted);}
+  .detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 24px;}
+  .detail-grid .item label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px;}
+  .detail-grid .item .value{font-weight:600;}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;}
+  .stepper{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;margin-bottom:20px;}
+  .step{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:14px;}
+  .step .dot{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e2e8f0;color:#64748b;font-size:13px;}
+  .step.done .dot{background:var(--success);color:#fff;}
+  .step.active .dot{background:var(--primary);color:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.15);}
+  .step.done,.step.active{color:var(--text);}
+  .step .bar{width:48px;height:2px;background:var(--border);margin:0 12px;}
+  .step.done .bar{background:var(--success);}
+  .attach-list{list-style:none;margin:0 0 14px;padding:0;}
+  .attach-list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .attach-icon{font-size:16px;}
+  .attach-name{font-weight:600;}
+  .attach-meta{margin-left:auto;font-size:13px;}
+  @media(max-width:720px){.form-grid,.detail-grid{grid-template-columns:1fr;}.stepper{flex-wrap:wrap;gap:10px;}.step .bar{display:none;}}
+</style>
+</head>
+<body>
+  <div class="demo-ribbon">🧪 <b>Interactive demo</b> — runs entirely in your browser, no server. Data is saved locally. <a id="reset">Reset demo data</a></div>
+  <header class="site-header">
+    <div class="inner">
+      <div class="brand" onclick="location.hash='#/'">Reclass &amp; Accrual <span>Portal</span></div>
+      <nav class="actions">
+        <button class="btn btn-ghost" onclick="location.hash='#/'">Requests</button>
+        <button class="btn btn-primary" onclick="location.hash='#/new'">+ New request</button>
+      </nav>
+    </div>
+  </header>
+  <main class="container" id="app"></main>
+
+<script>
+const LS="reclass_demo_v1";
+const TYPE_LABEL={reclass:"Reclassification",accrual:"Accrual"};
+const STATUS_LABEL={submitted:"Submitted",approved:"Approved",rejected:"Rejected",posted:"Posted"};
+const TRANSITIONS={submitted:["approved","rejected"],approved:["posted","rejected"],rejected:["submitted"],posted:[]};
+const fileCache={}; // attachmentId -> dataURL (session only)
+
+function uid(){return Math.random().toString(36).slice(2,10);}
+function now(){return new Date().toISOString();}
+function round2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+function sumD(l){return round2(l.reduce((a,x)=>a+(+x.debit||0),0));}
+function sumC(l){return round2(l.reduce((a,x)=>a+(+x.credit||0),0));}
+function balanced(l){return sumD(l)===sumC(l)&&sumD(l)>0;}
+function money(v,c){try{return new Intl.NumberFormat("en-US",{style:"currency",currency:c||"USD"}).format(v);}catch(e){return (c||"")+" "+(+v).toFixed(2);}}
+function fdate(s){if(!s)return"-";const d=new Date(s);return isNaN(d)?s:new Intl.DateTimeFormat("en-US",{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);}
+function fbytes(b){if(!b)return"0 B";const u=["B","KB","MB","GB"],i=Math.floor(Math.log(b)/Math.log(1024));return (b/Math.pow(1024,i)).toFixed(i?1:0)+" "+u[i];}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function seed(){
+  const t=now();
+  return [
+    {id:uid(),type:"accrual",title:"Accrual of IT consulting services - June",requestorName:"Ana Souza",requestorEmail:"ana@raposo.com",company:"Raposo Ltd",period:"2026-06",currency:"USD",reversal:true,reversalDate:"2026-07-01",justification:"Provision for consulting services rendered but not yet invoiced by the vendor.",lines:[{account:"4101",costCenter:"IT",description:"Cloud consulting",debit:32000,credit:0},{account:"2110",costCenter:"",description:"Accrued liability",debit:0,credit:32000}],attachments:[{id:uid(),name:"JV-2026-06-014.pdf",size:84210,uploadedAt:t}],status:"approved",reviewer:"J. Controller",reviewNote:"Reviewed against vendor SOW. Approved.",createdAt:t,updatedAt:t},
+    {id:uid(),type:"reclass",title:"Reclass of Q2 marketing expenses",requestorName:"Tico Raposo",requestorEmail:"ticoraposo@gmail.com",company:"Raposo Ltd",period:"2026-05",currency:"USD",reversal:false,reversalDate:"",justification:"Expense booked to the wrong account; move from 5200 to 5210.",lines:[{account:"5210",costCenter:"MKT",description:"Digital campaign",debit:18500,credit:0},{account:"5200",costCenter:"MKT",description:"Reverse original account",debit:0,credit:18500}],attachments:[],status:"posted",reviewer:"Controllership",reviewNote:"Approved per policy.",createdAt:t,updatedAt:t},
+    {id:uid(),type:"accrual",title:"Accrual of annual bonus",requestorName:"Carlos Lima",requestorEmail:"carlos@raposo.com",company:"Raposo Holding",period:"2026-06",currency:"USD",reversal:true,reversalDate:"2026-07-01",justification:"Monthly provision of the sales team annual bonus.",lines:[{account:"6300",costCenter:"SLS",description:"Sales bonus",debit:45000,credit:0},{account:"2120",costCenter:"",description:"Bonus payable",debit:0,credit:45000}],attachments:[],status:"submitted",reviewer:"",reviewNote:"",createdAt:t,updatedAt:t}
+  ];
+}
+function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(Array.isArray(r))return r;}catch(e){}const s=seed();save(s);return s;}
+function save(a){localStorage.setItem(LS,JSON.stringify(a));}
+function all(){return load().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));}
+function get(id){return load().find(r=>r.id===id);}
+function persist(rec){const a=load();const i=a.findIndex(r=>r.id===rec.id);if(i<0)a.push(rec);else a[i]=rec;save(a);}
+
+document.getElementById("reset").onclick=()=>{if(confirm("Reset demo data to the original sample?")){localStorage.removeItem(LS);location.hash="#/";render();}};
+
+/* ---------- views ---------- */
+function render(){
+  const h=location.hash||"#/";
+  if(h.startsWith("#/new"))return renderNew();
+  if(h.startsWith("#/r/"))return renderDetail(h.slice(4));
+  return renderList();
+}
+
+function renderList(){
+  const rs=all();
+  const rows=rs.map(r=>`<tr>
+    <td><a onclick="location.hash='#/r/${r.id}'">${esc(r.title)}</a></td>
+    <td><span class="tag">${TYPE_LABEL[r.type]}</span></td>
+    <td>${esc(r.company)}</td><td>${esc(r.period)}</td>
+    <td class="num">${money(sumD(r.lines),r.currency)}</td>
+    <td>${esc(r.requestorName)}</td>
+    <td><span class="badge badge-${r.status}">${STATUS_LABEL[r.status]}</span></td>
+    <td class="muted">${fdate(r.createdAt)}</td></tr>`).join("");
+  app.innerHTML=`
+   <div class="page-head"><div><h1>Posting requests</h1>
+   <p>Reclassifications and accruals submitted for review and posting.</p></div>
+   <button class="btn btn-primary" onclick="location.hash='#/new'">+ New request</button></div>
+   <div class="card">${rs.length?`<table class="data"><thead><tr>
+   <th>Title</th><th>Type</th><th>Company</th><th>Period</th><th class="num">Amount</th>
+   <th>Requestor</th><th>Status</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table>`
+   :`<div class="empty">No requests yet. <a onclick="location.hash='#/new'">Open the first one</a>.</div>`}</div>`;
+}
+
+/* ---- new request ---- */
+let draft;
+function renderNew(){
+  const d=new Date();const per=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  draft={type:"reclass",title:"",requestorName:"",requestorEmail:"",company:"",period:per,currency:"USD",reversal:false,reversalDate:"",justification:"",lines:[blank(),blank()],errors:[]};
+  paintNew();
+}
+function blank(){return{account:"",costCenter:"",description:"",debit:"",credit:""};}
+function paintNew(){
+  const D=sumD(draft.lines),C=sumC(draft.lines),ok=D===C&&D>0;
+  const lineRows=draft.lines.map((l,i)=>`<tr>
+   <td><input data-i="${i}" data-f="account" value="${esc(l.account)}"></td>
+   <td><input data-i="${i}" data-f="costCenter" value="${esc(l.costCenter)}"></td>
+   <td><input data-i="${i}" data-f="description" value="${esc(l.description)}"></td>
+   <td><input class="num" type="number" step="0.01" min="0" data-i="${i}" data-f="debit" value="${esc(l.debit)}"></td>
+   <td><input class="num" type="number" step="0.01" min="0" data-i="${i}" data-f="credit" value="${esc(l.credit)}"></td>
+   <td><button class="btn btn-ghost" style="padding:4px 9px" data-rm="${i}">&times;</button></td></tr>`).join("");
+  app.innerHTML=`
+   <div class="page-head"><div><h1>New request</h1>
+   <p>Open a reclassification or accrual request for review and posting.</p></div></div>
+   ${draft.errors.length?`<div class="alert alert-error">Please fix the items below:<ul>${draft.errors.map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`:""}
+   <div class="card" style="padding:24px">
+    <div class="form-grid">
+     <div class="field"><label>Request type</label>
+      <select data-m="type"><option value="reclass"${draft.type==="reclass"?" selected":""}>Reclassification</option><option value="accrual"${draft.type==="accrual"?" selected":""}>Accrual</option></select></div>
+     <div class="field"><label>Title</label><input data-m="title" value="${esc(draft.title)}" placeholder="e.g. Reclass of Q2 marketing expenses"></div>
+     <div class="field"><label>Requestor</label><input data-m="requestorName" value="${esc(draft.requestorName)}"></div>
+     <div class="field"><label>Requestor email</label><input data-m="requestorEmail" type="email" value="${esc(draft.requestorEmail)}"></div>
+     <div class="field"><label>Company / Entity</label><input data-m="company" value="${esc(draft.company)}"></div>
+     <div class="field"><label>Accounting period (YYYY-MM)</label><input data-m="period" value="${esc(draft.period)}" placeholder="2026-06"></div>
+     <div class="field"><label>Currency</label><input data-m="currency" maxlength="3" value="${esc(draft.currency)}"></div>
+     <div class="field"><label>Auto-reverse</label><label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" data-m="reversal" style="width:auto"${draft.reversal?" checked":""}> Reverse this entry (typical for accruals)</label></div>
+     ${draft.reversal?`<div class="field"><label>Reversal date</label><input type="date" data-m="reversalDate" value="${esc(draft.reversalDate)}"></div>`:""}
+     <div class="field full"><label>Justification</label><textarea data-m="justification" placeholder="Explain the reason for the entry, references, supporting documents, etc.">${esc(draft.justification)}</textarea></div>
+    </div>
+    <div class="section-title">Journal lines</div>
+    <table class="data lines-table"><thead><tr>
+     <th style="width:20%">Account</th><th style="width:16%">Cost center</th><th>Description</th>
+     <th style="width:15%" class="num">Debit</th><th style="width:15%" class="num">Credit</th><th style="width:40px"></th></tr></thead>
+     <tbody>${lineRows}
+     <tr class="balance-row"><td colspan="3">Total <span class="${ok?"balance-ok":"balance-bad"}">${ok?"(balanced)":"(not balanced)"}</span></td>
+     <td class="num">${money(D,draft.currency)}</td><td class="num">${money(C,draft.currency)}</td><td></td></tr></tbody></table>
+    <div style="margin-top:12px"><button class="btn btn-ghost" id="addline">+ Add line</button></div>
+    <p class="muted" style="margin-top:16px;font-size:13px">You can attach the Journal Voucher (JV) after submitting, on the request page.</p>
+    <div class="actions" style="margin-top:16px;justify-content:flex-end">
+     <button class="btn btn-ghost" onclick="location.hash='#/'">Cancel</button>
+     <button class="btn btn-primary" id="submit">Submit request</button></div>
+   </div>`;
+  // wire
+  app.querySelectorAll("[data-m]").forEach(el=>{
+    const k=el.getAttribute("data-m");
+    const ev=el.type==="checkbox"?"change":"input";
+    el.addEventListener(ev,()=>{
+      let v=el.type==="checkbox"?el.checked:el.value;
+      if(k==="currency")v=v.toUpperCase();
+      draft[k]=v;
+      if(k==="reversal")paintNew();
+    });
+  });
+  app.querySelectorAll("[data-i]").forEach(el=>{
+    el.addEventListener("input",()=>{
+      const i=+el.getAttribute("data-i"),f=el.getAttribute("data-f");
+      draft.lines[i][f]=el.value;
+      if(f==="debit"||f==="credit")updateTotals();
+    });
+  });
+  app.querySelectorAll("[data-rm]").forEach(el=>el.addEventListener("click",()=>{
+    const i=+el.getAttribute("data-rm");if(draft.lines.length>1){draft.lines.splice(i,1);paintNew();}
+  }));
+  document.getElementById("addline").onclick=()=>{draft.lines.push(blank());paintNew();};
+  document.getElementById("submit").onclick=submitDraft;
+}
+function updateTotals(){ // light refresh of the balance row only
+  const D=sumD(draft.lines),C=sumC(draft.lines),ok=D===C&&D>0;
+  const row=app.querySelector(".balance-row");
+  if(row)row.innerHTML=`<td colspan="3">Total <span class="${ok?"balance-ok":"balance-bad"}">${ok?"(balanced)":"(not balanced)"}</span></td><td class="num">${money(D,draft.currency)}</td><td class="num">${money(C,draft.currency)}</td><td></td>`;
+}
+function submitDraft(){
+  const e=[];const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/,PER=/^\d{4}-(0[1-9]|1[0-2])$/;
+  if(!draft.title.trim())e.push("Title is required.");
+  if(!draft.requestorName.trim())e.push("Requestor name is required.");
+  if(!EMAIL.test(draft.requestorEmail))e.push("Requestor email is invalid.");
+  if(!draft.company.trim())e.push("Company / entity is required.");
+  if(!PER.test(draft.period))e.push("Period must be in YYYY-MM format.");
+  if(!draft.currency.trim())e.push("Currency is required.");
+  if(!draft.justification.trim())e.push("Justification is required.");
+  const lines=draft.lines.filter(l=>l.account||l.debit||l.credit);
+  if(!lines.length)e.push("Add at least one journal line.");
+  lines.forEach((l,i)=>{const n=i+1,d=+l.debit||0,c=+l.credit||0;
+    if(!l.account.trim())e.push(`Line ${n}: account is required.`);
+    if(d>0&&c>0)e.push(`Line ${n}: fill in either debit OR credit, not both.`);
+    if(d===0&&c===0)e.push(`Line ${n}: enter a debit or credit amount.`);});
+  if(lines.length&&!balanced(lines))e.push("The entry must be balanced (total debits = total credits, and greater than zero).");
+  if(draft.reversal&&!draft.reversalDate)e.push("Reversal date is required when 'auto-reverse' is checked.");
+  if(e.length){draft.errors=e;paintNew();window.scrollTo(0,0);return;}
+  const rec={id:uid(),type:draft.type,title:draft.title.trim(),requestorName:draft.requestorName.trim(),
+    requestorEmail:draft.requestorEmail.trim(),company:draft.company.trim(),period:draft.period.trim(),
+    currency:draft.currency.trim().toUpperCase(),reversal:draft.reversal,reversalDate:draft.reversal?draft.reversalDate:"",
+    justification:draft.justification.trim(),lines:lines.map(l=>({account:l.account.trim(),costCenter:(l.costCenter||"").trim(),description:(l.description||"").trim(),debit:+l.debit||0,credit:+l.credit||0})),
+    attachments:[],status:"submitted",reviewer:"",reviewNote:"",createdAt:now(),updatedAt:now()};
+  persist(rec);location.hash="#/r/"+rec.id;
+}
+
+/* ---- detail ---- */
+function renderDetail(id){
+  const r=get(id);
+  if(!r){app.innerHTML=`<div class="empty">Request not found. <a onclick="location.hash='#/'">Back</a></div>`;return;}
+  const D=sumD(r.lines),C=sumC(r.lines);
+  const order=["submitted","approved","posted"],ci=order.indexOf(r.status),rej=r.status==="rejected";
+  const steps=[["submitted","Submitted"],["approved","Approved"],["posted","Posted"]].map(([k,lb],i)=>{
+    const done=!rej&&ci>=i,active=!rej&&ci===i;
+    return `<div class="step ${done?"done":""} ${active?"active":""}"><span class="dot">${done?"✓":i+1}</span><span>${lb}</span>${i<2?'<span class="bar"></span>':""}</div>`;
+  }).join("");
+  const lineRows=r.lines.map(l=>`<tr><td>${esc(l.account)}</td><td>${esc(l.costCenter)||"-"}</td><td>${esc(l.description)||"-"}</td>
+    <td class="num">${l.debit?money(l.debit,r.currency):"-"}</td><td class="num">${l.credit?money(l.credit,r.currency):"-"}</td></tr>`).join("");
+  const att=r.attachments.length?`<ul class="attach-list">${r.attachments.map(a=>`<li>
+    <span class="attach-icon">📄</span><a data-dl="${a.id}" class="attach-name">${esc(a.name)}</a>
+    <span class="muted attach-meta">${fbytes(a.size)} · ${fdate(a.uploadedAt)}</span>
+    <button class="btn btn-ghost" style="padding:3px 9px" data-rma="${a.id}">&times;</button></li>`).join("")}</ul>`
+    :`<p class="muted" style="margin:0 0 12px">No files attached yet. Attach the Journal Voucher (JV) and any supporting documents.</p>`;
+  app.innerHTML=`
+   <div class="page-head"><div><a class="muted" onclick="location.hash='#/'">&larr; Back</a>
+    <h1 style="margin-top:6px">${esc(r.title)}</h1>
+    <p><span class="tag">${TYPE_LABEL[r.type]}</span> <span class="badge badge-${r.status}">${STATUS_LABEL[r.status]}</span></p></div></div>
+   <div class="stepper">${steps}${rej?'<span class="badge badge-rejected" style="margin-left:12px">Rejected</span>':""}</div>
+   <div class="card" style="padding:24px;margin-bottom:20px">
+    <div class="detail-grid">
+     ${item("Company / Entity",r.company)}${item("Period",r.period)}${item("Currency",r.currency)}
+     ${item("Requestor",r.requestorName)}${item("Email",r.requestorEmail)}
+     ${item("Reversal",r.reversal?("Yes"+(r.reversalDate?` (${r.reversalDate})`:"")):"No")}
+     ${item("Created",fdate(r.createdAt))}${item("Updated",fdate(r.updatedAt))}${r.reviewer?item("Reviewer",r.reviewer):""}</div>
+    <div class="section-title">Justification</div><p style="margin:0;white-space:pre-wrap">${esc(r.justification)}</p>
+    ${r.reviewNote?`<div class="section-title">Review note</div><p style="margin:0;white-space:pre-wrap">${esc(r.reviewNote)}</p>`:""}</div>
+   <div class="card" style="padding:0;margin-bottom:20px"><table class="data"><thead><tr>
+    <th>Account</th><th>Cost center</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+    <tbody>${lineRows}<tr class="balance-row"><td colspan="3">Total</td><td class="num">${money(D,r.currency)}</td><td class="num">${money(C,r.currency)}</td></tr></tbody></table></div>
+   <div class="card" style="padding:24px;margin-bottom:20px"><div class="section-title" style="margin-top:0">Journal Voucher &amp; attachments</div>
+    ${att}<input type="file" id="file" style="display:none"><button class="btn btn-ghost" id="attach">+ Attach JV / document</button></div>
+   <div class="card" style="padding:24px"><div class="section-title" style="margin-top:0">Approval</div>${reviewBlock(r)}</div>`;
+  // attachments
+  const fi=document.getElementById("file");
+  document.getElementById("attach").onclick=()=>fi.click();
+  fi.onchange=()=>{const f=fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{
+    const a={id:uid(),name:f.name,size:f.size,uploadedAt:now()};fileCache[a.id]=rd.result;
+    r.attachments.push(a);r.updatedAt=now();persist(r);renderDetail(id);};rd.readAsDataURL(f);};
+  app.querySelectorAll("[data-rma]").forEach(b=>b.onclick=()=>{
+    r.attachments=r.attachments.filter(a=>a.id!==b.getAttribute("data-rma"));r.updatedAt=now();persist(r);renderDetail(id);});
+  app.querySelectorAll("[data-dl]").forEach(a=>a.onclick=()=>{
+    const u=fileCache[a.getAttribute("data-dl")];if(u){const x=document.createElement("a");x.href=u;x.download=a.textContent;x.click();}
+    else alert("Demo: file content is only kept during this session. Re-upload to download.");});
+  wireReview(r,id);
+}
+function item(l,v){return `<div class="item"><label>${esc(l)}</label><div class="value">${esc(v)||"-"}</div></div>`;}
+function reviewBlock(r){
+  if(r.status==="posted")return `<p class="muted">Request posted. No further actions available.</p>`;
+  let btns="";
+  if(r.status==="submitted")btns=`<button class="btn btn-success" data-act="approved">Approve</button><button class="btn btn-danger" data-act="rejected">Reject</button>`;
+  if(r.status==="approved")btns=`<button class="btn btn-primary" data-act="posted">Mark as posted</button><button class="btn btn-danger" data-act="rejected">Reject</button>`;
+  if(r.status==="rejected")btns=`<button class="btn btn-ghost" data-act="submitted">Reopen (back to submitted)</button>`;
+  return `<div class="form-grid" style="margin-bottom:16px">
+    <div class="field"><label>Reviewer</label><input id="rv" value="${esc(r.reviewer)}"></div>
+    <div class="field"><label>Review note</label><input id="rn" value="${esc(r.reviewNote)}"></div></div>
+    <div class="actions">${btns}</div>
+    ${r.status==="submitted"?'<p class="muted" style="margin-top:12px;font-size:13px">This entry can only be posted after it is approved.</p>':""}`;
+}
+function wireReview(r,id){
+  app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    const to=b.getAttribute("data-act");
+    if(r.status!==to&&!TRANSITIONS[r.status].includes(to)){alert(`Cannot move from "${STATUS_LABEL[r.status]}" to "${STATUS_LABEL[to]}".`);return;}
+    const rv=document.getElementById("rv"),rn=document.getElementById("rn");
+    if(rv)r.reviewer=rv.value.trim();if(rn)r.reviewNote=rn.value.trim();
+    r.status=to;r.updatedAt=now();persist(r);renderDetail(id);
+  });
+}
+
+window.addEventListener("hashchange",render);
+render();
+</script>
+</body>
+</html>
