@@ -1,0 +1,19 @@
+FORMULARIO DE SOLICITACAO DE COMPRA
+
+Titulo: Notebooks para o time de engenharia
+Solicitante: ticoraposo@gmail.com
+Fornecedor: ACME Tecnologia Ltda
+CNPJ: 12.345.678/0001-90
+ID do fornecedor: SUP-004512
+Centro de custo: CC-1042
+Empresa: BR01
+Conta contabil: 4711000
+Referencia: PROP-2026-0088
+Justificativa: Substituicao de equipamentos com quatro anos de uso
+
+Itens solicitados
+
+Descricao | Quantidade | Unidade | Preco unitario | Moeda
+Notebook Dell Latitude 5450 | 8 | EA | 7.250,00 | BRL
+Dock station USB-C | 8 | EA | 890,50 | BRL
+Servico de configuracao e imagem | 8 | HUR | 120,00 | BRL

@@ -1,0 +1,61 @@
+{
+  "url": "https://s1.stc.ariba.com/gb/",
+  "captured_at": "2026-09-03T18:30:00.000Z",
+  "elements": [
+    {
+      "tag": "input", "type": "text", "id": "j_username", "name": "UserName",
+      "label": "Nome de usuário", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "input[name=\"UserName\"]", "visible": true
+    },
+    {
+      "tag": "input", "type": "password", "id": null, "name": "Password",
+      "label": "Senha", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "input[name=\"Password\"]", "visible": true
+    },
+    {
+      "tag": "button", "type": "submit", "id": null, "name": null,
+      "label": null, "aria_label": null, "placeholder": null,
+      "text": "Entrar", "selector": "button:has-text(\"Entrar\")", "visible": true
+    },
+    {
+      "tag": "a", "type": null, "id": null, "name": null,
+      "label": null, "aria_label": "Criar requisição", "placeholder": null,
+      "text": "Criar requisição", "selector": "[data-testid=\"gb-create-request\"]", "visible": true
+    },
+    {
+      "tag": "input", "type": "text", "id": "sup-1837462", "name": null,
+      "label": "Fornecedor", "aria_label": null, "placeholder": "Buscar fornecedor",
+      "text": null, "selector": "[data-testid=\"supplier-input\"]", "visible": true
+    },
+    {
+      "tag": "input", "type": "text", "id": null, "name": "costCenter",
+      "label": "Centro de custo", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "input[name=\"costCenter\"]", "visible": true
+    },
+    {
+      "tag": "textarea", "type": null, "id": null, "name": "itemDescription",
+      "label": "Descrição do item", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "textarea[name=\"itemDescription\"]", "visible": true
+    },
+    {
+      "tag": "input", "type": "number", "id": null, "name": "qty",
+      "label": "Quantidade", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "input[name=\"qty\"]", "visible": true
+    },
+    {
+      "tag": "input", "type": "text", "id": null, "name": "unitPrice",
+      "label": "Preço unitário", "aria_label": null, "placeholder": null,
+      "text": null, "selector": "input[name=\"unitPrice\"]", "visible": true
+    },
+    {
+      "tag": "button", "type": null, "id": null, "name": null,
+      "label": null, "aria_label": null, "placeholder": null,
+      "text": "Adicionar item", "selector": "[data-testid=\"add-line-item\"]", "visible": true
+    },
+    {
+      "tag": "button", "type": null, "id": null, "name": null,
+      "label": null, "aria_label": null, "placeholder": null,
+      "text": "Enviar para aprovação", "selector": "[data-testid=\"submit-request\"]", "visible": true
+    }
+  ]
+}
