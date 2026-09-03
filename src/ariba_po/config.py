@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -54,6 +55,19 @@ class Settings(BaseSettings):
     )
 
     request_timeout: float = Field(default=30.0, alias="ARIBA_REQUEST_TIMEOUT")
+
+    ui_url: str | None = Field(
+        default=None,
+        alias="ARIBA_UI_URL",
+        description="Endereco de entrada do Guided Buying, com o realm na query string",
+    )
+    ui_user: str | None = Field(default=None, alias="ARIBA_UI_USER")
+    ui_password: str | None = Field(default=None, alias="ARIBA_UI_PASSWORD")
+    ui_storage_state: Path = Field(
+        default=Path("ui_state.json"),
+        alias="ARIBA_UI_STORAGE_STATE",
+        description="Sessao do navegador reaproveitada entre execucoes, util com SSO",
+    )
 
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     extraction_model: str = Field(default="claude-opus-5", alias="ARIBA_EXTRACTION_MODEL")

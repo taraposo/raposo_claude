@@ -27,12 +27,35 @@ Crie `ui_selectors.json` na raiz do projeto com os seletores CSS da sua tela:
 
 O conector recusa arquivos incompletos e diz quais chaves faltam.
 
+A tela alvo e o Guided Buying, em `s1.stc.ariba.com/gb/?realm=mars-child`. Vale saber
+que ele e uma aplicacao de pagina unica, com componentes gerados dinamicamente. Prefira
+seletores estaveis, como `data-*` ou o texto visivel, em vez de classes geradas, que
+mudam a cada atualizacao do Ariba.
+
 ## 2. Login
 
-O metodo `_open_session` precisa da implementacao correspondente ao seu metodo de
-autenticacao. SSO corporativo e o caso mais comum e costuma exigir reaproveitar um
-`storage_state` do Playwright, gerado uma vez com login manual, em vez de digitar
-usuario e senha a cada execucao.
+A sessao ja esta implementada. O conector abre o Chromium, reaproveita a sessao salva
+em `ui_state.json` quando ela existe, e so cai para o formulario de login quando o campo
+de usuario aparece na tela.
+
+Se o seu realm aceita usuario e senha, preencha `ARIBA_UI_USER` e `ARIBA_UI_PASSWORD`.
+
+Se o acesso e por SSO corporativo, que e o caso mais comum, gere o estado uma vez com
+login manual:
+
+```python
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=False)
+    context = browser.new_context()
+    context.new_page().goto("https://s1.stc.ariba.com/gb/?realm=mars-child")
+    input("Faca o login e depois pressione Enter aqui...")
+    context.storage_state(path="ui_state.json")
+```
+
+O arquivo gerado guarda cookies de sessao. Ele nao entra no git, e o `.gitignore` ja
+cobre isso.
 
 ## Instalacao
 

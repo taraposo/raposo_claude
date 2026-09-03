@@ -50,6 +50,9 @@ Sem credencial nenhuma o projeto ja roda com `--connector dry_run`, que grava em
 `out/` exatamente o payload que seria enviado. E a forma de validar regras de
 negocio enquanto a liberacao da API nao sai.
 
+O `.env.example` ja vem apontado para o realm `mars-child` no ambiente de teste
+(`s1.stc`). Falta preencher as credenciais.
+
 ## Escolhas de arquitetura
 
 **Conector plugavel.** Extracao, validacao e regras de compras nao conhecem o Ariba.
@@ -58,7 +61,7 @@ Elas falam com a interface `ProcurementConnector`, que tem tres implementacoes:
 | Conector | Situacao | Quando usar |
 | --- | --- | --- |
 | `api` | pronto | Caminho principal. Exige application key, client id, secret e realm liberado |
-| `ui` | esqueleto | Contingencia por navegador, caso a TI nao libere a API. Falta o mapa de seletores |
+| `ui` | parcial | Contingencia por navegador no Guided Buying. Sessao e login prontos, falta o mapa de seletores |
 | `dry_run` | pronto | Desenvolvimento e testes. Grava o payload em disco sem chamar nada |
 
 Trocar de conector e mudar uma variavel de ambiente. Nenhuma regra de negocio muda.

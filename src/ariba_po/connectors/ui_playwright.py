@@ -1,9 +1,10 @@
-"""Conector de contingencia, dirigindo o Ariba Buying pelo navegador.
+"""Conector de contingencia, dirigindo o Guided Buying pelo navegador.
 
-Existe para o cenario em que a TI nao libera a API. O fluxo esta escrito, o que
-falta e o mapa de seletores da tela, que muda de realm para realm e nao pode ser
-adivinhado. Preencha ui_selectors.json a partir da sua instancia e o conector passa
-a funcionar sem alterar nenhuma outra parte do projeto.
+Existe para o cenario em que a TI nao libera a API. O fluxo de sessao e de
+preenchimento esta escrito. O que falta e o mapa de seletores da tela, que muda de
+realm para realm e nao pode ser adivinhado. Preencha ui_selectors.json a partir da
+sua instancia e o conector passa a funcionar sem alterar nenhuma outra parte do
+projeto.
 
 Instalacao: pip install -e ".[ui]" e depois playwright install chromium
 """
@@ -11,6 +12,8 @@ Instalacao: pip install -e ".[ui]" e depois playwright install chromium
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -39,7 +42,7 @@ REQUIRED_SELECTORS = (
 
 @dataclass(frozen=True, slots=True)
 class UiSelectors:
-    """Seletores CSS ou XPath da tela do Ariba Buying."""
+    """Seletores CSS ou XPath da tela do Guided Buying."""
 
     values: dict[str, str]
 
@@ -83,9 +86,8 @@ class PlaywrightConnector:
     def submit(self, requisition: Requisition) -> SubmissionResult:
         """Cria a requisicao preenchendo o formulario da tela."""
         selectors = UiSelectors.load(self.selectors_path)
-        page_context = self._open_session(selectors)
 
-        with page_context as page:
+        with self._open_session(selectors) as page:
             page.click(selectors["create_requisition"])
             page.fill(selectors["supplier"], requisition.supplier.name)
 
@@ -106,7 +108,7 @@ class PlaywrightConnector:
             requisition_id=requisition_id,
             status=RequisitionStatus.SUBMITTED,
             connector=self.name,
-            message="requisicao criada pela tela do Ariba Buying",
+            message="requisicao criada pela tela do Guided Buying",
         )
 
     def get_status(self, requisition_id: str) -> SubmissionResult:
@@ -120,8 +122,9 @@ class PlaywrightConnector:
         """A busca de PO por tela ainda nao foi implementada."""
         raise ConnectorError("busca de PO pela tela ainda nao implementada")
 
-    def _open_session(self, selectors: UiSelectors) -> Any:
-        """Sobe o navegador e faz o login no Ariba."""
+    @contextmanager
+    def _open_session(self, selectors: UiSelectors) -> Iterator[Any]:
+        """Sobe o navegador, reaproveita a sessao salva e garante o login."""
         try:
             from playwright.sync_api import sync_playwright
         except ImportError as exc:  # pragma: no cover - depende do extra opcional
@@ -130,8 +133,40 @@ class PlaywrightConnector:
                 'pip install -e ".[ui]" e depois playwright install chromium'
             ) from exc
 
-        raise ConnectorError(
-            "sessao de UI ainda nao configurada. Implemente o login conforme o metodo de "
-            "autenticacao do seu realm, SSO ou usuario e senha, em _open_session. "
-            f"Playwright disponivel: {sync_playwright is not None}"
-        )
+        if not self.settings.ui_url:
+            raise ConnectorError(
+                "ARIBA_UI_URL nao definido. Informe o endereco de entrada do Guided Buying, "
+                "incluindo o realm na query string"
+            )
+
+        state_path = self.settings.ui_storage_state
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=self.headless)
+            context = browser.new_context(
+                storage_state=str(state_path) if state_path.is_file() else None
+            )
+            page = context.new_page()
+            try:
+                page.goto(self.settings.ui_url, wait_until="domcontentloaded")
+                if page.locator(selectors["login_user"]).count():
+                    self._login(page, selectors)
+                    # Guarda a sessao para que a proxima execucao pule o login.
+                    context.storage_state(path=str(state_path))
+                yield page
+            finally:
+                context.close()
+                browser.close()
+
+    def _login(self, page: Any, selectors: UiSelectors) -> None:
+        """Preenche usuario e senha quando o realm aceita esse metodo."""
+        if not self.settings.ui_user or not self.settings.ui_password:
+            raise ConnectorError(
+                "a tela de login apareceu e ARIBA_UI_USER ou ARIBA_UI_PASSWORD nao estao "
+                f"definidos. Com SSO, gere {self.settings.ui_storage_state} uma vez com login "
+                "manual. Veja docs/conector-ui.md"
+            )
+
+        page.fill(selectors["login_user"], self.settings.ui_user)
+        page.fill(selectors["login_password"], self.settings.ui_password)
+        page.click(selectors["login_submit"])
+        page.wait_for_load_state("networkidle")

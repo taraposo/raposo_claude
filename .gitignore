@@ -17,3 +17,6 @@ out/
 .DS_Store
 .idea/
 .vscode/
+
+# Sessao do navegador do conector de UI
+ui_state.json

@@ -1,5 +1,21 @@
 # Acesso a API do SAP Ariba
 
+## A instancia identificada
+
+O endereco da tela e `s1.stc.ariba.com/gb/?realm=mars-child`, e ele ja diz tres coisas:
+
+| Pedaco | O que significa |
+| --- | --- |
+| `s1` | Datacenter S1. A base da API varia por datacenter e precisa ser confirmada |
+| `stc` | Ambiente de teste. E o lugar certo para os primeiros envios |
+| `/gb/` | Guided Buying, a interface nova de compras |
+| `realm=mars-child` | Realm da empresa. O sufixo child indica realm filho de uma estrutura pai e filho |
+
+Duas consequencias praticas. A primeira: o endereco da tela nao e o endereco da API,
+entao `ARIBA_BASE_URL` continua precisando de confirmacao junto a TI. A segunda: em
+estrutura de realm pai e filho, toda chamada precisa levar o realm filho explicitamente,
+que e o que o conector faz ao anexar `realm=mars-child` em cada requisicao.
+
 ## O que pedir para a TI
 
 O conector `api` precisa de quatro coisas. Sem qualquer uma delas ele falha na
