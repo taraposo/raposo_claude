@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from ariba_po.config import ConnectorKind, get_settings
@@ -17,6 +18,7 @@ from ariba_po.ingest.base import Extractor
 from ariba_po.ingest.heuristic_extractor import HeuristicExtractor
 from ariba_po.ingest.llm_extractor import ClaudeExtractor
 from ariba_po.pipeline import ProcessOutcome, collect_documents, process_batch
+from ariba_po.ui_capture import Capture, build_selector_map
 from ariba_po.validation import Severity
 
 app = typer.Typer(
@@ -58,10 +60,12 @@ def _print_outcomes(outcomes: list[ProcessOutcome]) -> None:
             requisition.supplier.name if requisition else "",
             f"{requisition.total:,.2f} {requisition.currency}" if requisition else "",
             outcome.status_label,
-            outcome.error
-            or outcome.skipped_reason
-            or (outcome.result.message if outcome.result else "")
-            or "",
+            escape(
+                outcome.error
+                or outcome.skipped_reason
+                or (outcome.result.message if outcome.result else "")
+                or ""
+            ),
         )
 
     console.print(table)
@@ -107,7 +111,7 @@ def check(
     for outcome in outcomes:
         console.rule(outcome.path.name)
         if outcome.error:
-            console.print(f"[red]erro:[/red] {outcome.error}")
+            console.print(f"[red]erro:[/red] {escape(outcome.error)}")
             blocking += 1
             continue
         if outcome.report is None:
@@ -116,7 +120,9 @@ def check(
             console.print("[green]nenhum problema encontrado[/green]")
         for issue in outcome.report.issues:
             color = "red" if issue.severity is Severity.ERROR else "yellow"
-            console.print(f"[{color}]{issue.severity}[/{color}] {issue.field}: {issue.message}")
+            console.print(
+                f"[{color}]{issue.severity}[/{color}] {issue.field}: {escape(issue.message)}"
+            )
         blocking += len(outcome.report.errors)
 
     if blocking:
@@ -139,7 +145,7 @@ def submit(
     try:
         active = build_connector(kind, settings)
     except (AribaPOError, ValueError) as exc:
-        console.print(f"[red]nao foi possivel iniciar o conector {kind}:[/red] {exc}")
+        console.print(f"[red]nao foi possivel iniciar o conector {kind}:[/red] {escape(str(exc))}")
         raise typer.Exit(code=1) from exc
 
     paths = collect_documents(documents)
@@ -171,7 +177,7 @@ def status(
         active = build_connector(kind, settings)
         result = active.get_status(requisition_id)
     except (AribaPOError, ValueError) as exc:
-        console.print(f"[red]{exc}[/red]")
+        console.print(f"[red]{escape(str(exc))}[/red]")
         raise typer.Exit(code=1) from exc
 
     console.print(f"requisicao [bold]{result.requisition_id}[/bold]: {result.status}")
@@ -182,6 +188,50 @@ def status(
         )
     elif result.message:
         console.print(result.message)
+
+
+@app.command()
+def seletores(
+    capture: Annotated[
+        Path, typer.Argument(help="Arquivo captura-ariba.json gerado no console do navegador")
+    ],
+    output: Annotated[
+        Path, typer.Option("--output", "-o", help="Onde gravar o mapa de seletores")
+    ] = Path("ui_selectors.json"),
+) -> None:
+    """Monta o mapa de seletores do conector de UI a partir da captura da tela."""
+    try:
+        data = json.loads(capture.read_text(encoding="utf-8"))
+        parsed = Capture.model_validate(data)
+    except (OSError, ValueError) as exc:
+        console.print(f"[red]nao foi possivel ler {capture}:[/red] {escape(str(exc))}")
+        raise typer.Exit(code=1) from exc
+
+    draft = build_selector_map(parsed)
+
+    table = Table(title=f"Seletores encontrados em {parsed.url or capture.name}")
+    table.add_column("Papel")
+    table.add_column("Seletor", overflow="fold")
+    table.add_column("Casou por")
+
+    for role, selector in draft.mapping.items():
+        table.add_row(role, escape(selector), draft.matched_by.get(role, ""))
+    console.print(table)
+
+    existing = {}
+    if output.is_file():
+        existing = json.loads(output.read_text(encoding="utf-8"))
+    merged = {**existing, **draft.mapping}
+    output.write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding="utf-8")
+    console.print(f"[green]{len(draft.mapping)} seletor(es) gravado(s) em {output}[/green]")
+
+    if draft.unmatched:
+        console.print(
+            "\n[yellow]faltando:[/yellow] " + ", ".join(draft.unmatched) + "\n"
+            "Papeis que so aparecem em outra tela precisam de uma segunda captura. "
+            "requisition_id, por exemplo, so existe na tela de confirmacao, depois do envio. "
+            f"Capture aquela tela e rode este comando de novo, que o {output} e complementado."
+        )
 
 
 if __name__ == "__main__":

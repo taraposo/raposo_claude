@@ -44,6 +44,9 @@ ariba-po submit pedidos/ --connector api
 
 # acompanha a requisicao ate o PO sair
 ariba-po status PR-99001 --connector api
+
+# monta o mapa de seletores do conector de navegador a partir da captura da tela
+ariba-po seletores captura-ariba.json
 ```
 
 Sem credencial nenhuma o projeto ja roda com `--connector dry_run`, que grava em
@@ -83,6 +86,7 @@ fica concentrado em um lugar.
 - [`docs/arquitetura.md`](docs/arquitetura.md): camadas, contratos e como estender
 - [`docs/ariba-api.md`](docs/ariba-api.md): o que pedir para a TI e como validar o acesso
 - [`docs/conector-ui.md`](docs/conector-ui.md): o que falta para a automacao por tela
+- [`docs/capturar-seletores.md`](docs/capturar-seletores.md): capturar os seletores da sua tela sem instalar nada
 
 ## Desenvolvimento
 

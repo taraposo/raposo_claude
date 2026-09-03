@@ -6,7 +6,10 @@ pecas que dependem da sua instancia e nao podem ser adivinhadas.
 
 ## 1. Mapa de seletores
 
-Crie `ui_selectors.json` na raiz do projeto com os seletores CSS da sua tela:
+O caminho rapido e capturar da propria tela, sem instalar nada. Veja
+[`capturar-seletores.md`](capturar-seletores.md), que gera o arquivo abaixo sozinho.
+
+Para montar a mao, o formato e este:
 
 ```json
 {
