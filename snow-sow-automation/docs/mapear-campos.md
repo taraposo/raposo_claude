@@ -52,8 +52,9 @@ documento incompleto falhar antes de abrir o navegador.
 ## Campo que mora em outra aba
 
 Com formulario em abas o campo existe no DOM desde que a pagina abre, so que
-escondido, e digitar em elemento escondido falha. A saida e dizer no mapa qual
-elemento abre a aba:
+escondido, e digitar em elemento escondido falha. A captura traz esses campos
+tambem, marcados como escondidos e com a aba onde moram, e o console diz quantos
+vieram de aba fechada. Com isso o `snow-sow campos` ja escreve o `activate`:
 
 ```json
 {
@@ -71,7 +72,8 @@ elemento abre a aba:
 
 Se o xpath do titulo da aba nao pegar na sua instancia, clique na aba com o
 inspetor aberto e use o `id` do elemento clicado, que e mais estavel do que
-classe.
+classe. Quando a captura nao consegue dizer de qual aba o campo veio, ela deixa
+o campo sem `activate`, para nao inventar um clique que erra a aba.
 
 ## Formato de data e de valor
 

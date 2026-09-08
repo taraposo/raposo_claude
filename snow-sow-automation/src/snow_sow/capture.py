@@ -30,6 +30,7 @@ def build_field_map_draft(capture: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(elementos, list) or not elementos:
         raise FieldMapError("a captura nao traz nenhum elemento")
 
+    abas = [str(nome) for nome in capture.get("tabs") or []]
     campos: list[dict[str, Any]] = []
     usados: set[str] = set()
 
@@ -52,6 +53,9 @@ def build_field_map_draft(capture: dict[str, Any]) -> dict[str, Any]:
         }
         if elemento.get("required"):
             campo["required"] = True
+        ativacao = _activate_for(elemento, abas)
+        if ativacao:
+            campo["activate"] = ativacao
         campos.append(campo)
 
     if not campos:
@@ -68,6 +72,42 @@ def build_field_map_draft(capture: dict[str, Any]) -> dict[str, Any]:
         "submit_for_review": _find_action(elementos, ("submit for review", "enviar para revisao")),
         "record_number": None,
         "attachment_input": _find_attachment(elementos),
+    }
+
+
+def _activate_for(elemento: dict[str, Any], abas: list[str]) -> dict[str, str] | None:
+    """Aba que precisa ser aberta antes de preencher um campo escondido.
+
+    Com formulario em abas o campo existe no DOM e mesmo assim recusa texto, e a
+    captura marca esse campo com visible false e com o indice da secao onde ele
+    mora. A aba de indice i mostra a secao de indice i, e e essa correspondencia
+    que vira o clique.
+    """
+    if elemento.get("visible", True):
+        return None
+
+    indice = elemento.get("section_index")
+    if not isinstance(indice, int) or not 0 <= indice < len(abas):
+        return None
+
+    legenda = abas[indice].strip()
+    if not legenda:
+        return None
+
+    # Aspas dentro do texto quebrariam o xpath, e legenda com os dois tipos nao
+    # tem forma segura de escrever aqui.
+    if "'" not in legenda:
+        comparacao = f"'{legenda}'"
+    elif '"' not in legenda:
+        comparacao = f'"{legenda}"'
+    else:
+        return None
+
+    return {
+        "selector": (
+            f"//span[contains(@class,'tab_caption_text') and normalize-space()={comparacao}]"
+        ),
+        "by": "xpath",
     }
 
 
