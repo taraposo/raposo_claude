@@ -1,14 +1,23 @@
 {
   "frame": "gsft_main",
   "fields": [
-    { "canonical": "title", "selector": "#sow_title", "widget": "text", "required": true, "label": "Titulo" },
-    { "canonical": "vendor_name", "selector": "#sys_display\\.sow\\.vendor", "widget": "reference", "required": true, "label": "Fornecedor", "option_selector": ".ac_row" },
-    { "canonical": "start_date", "selector": "#sow_start", "widget": "date", "label": "Data de inicio" },
-    { "canonical": "scope", "selector": "#sow_scope", "widget": "textarea", "label": "Escopo" },
-    { "canonical": "currency", "selector": "#sow_currency", "widget": "select", "label": "Moeda" },
-    { "canonical": "urgente", "selector": "#sow_urgent", "widget": "checkbox", "label": "Urgente" }
+    { "canonical": "sow_name", "selector": "#u_sow_contracts\\.u_sow_name", "widget": "text", "required": true, "label": "SOW Name" },
+    { "canonical": "vendor", "selector": "#sys_display\\.u_sow_contracts\\.u_vendor", "widget": "reference", "required": true, "label": "Vendor", "option_selector": ".ac_row" },
+    { "canonical": "start_date", "selector": "#u_sow_contracts\\.u_start_date", "widget": "date", "label": "Start Date" },
+    { "canonical": "currency", "selector": "#u_sow_contracts\\.u_sow_total_value_currency", "widget": "select", "label": "Moeda do valor total" },
+    { "canonical": "sow_total_value", "selector": "#u_sow_contracts\\.u_sow_total_value", "widget": "text", "label": "SOW Total Value" },
+    { "canonical": "personal_data", "selector": "#u_sow_contracts\\.u_personal_data", "widget": "checkbox", "label": "Project Involves Use of Personal Data?" },
+    {
+      "canonical": "description",
+      "selector": "#u_sow_contracts\\.u_description",
+      "widget": "textarea",
+      "required": true,
+      "label": "Description",
+      "activate": { "selector": "#tab_description", "by": "css" }
+    }
   ],
-  "submit": { "selector": "#sysverb_insert", "by": "css" },
-  "record_number": { "selector": "#sow_number", "by": "css" },
+  "save": { "selector": "#sysverb_update", "by": "css" },
+  "submit_for_review": { "selector": "#submit_for_review", "by": "css" },
+  "record_number": { "selector": "#u_sow_contracts\\.number", "by": "css" },
   "attachment_input": { "selector": "#attachFile", "by": "css" }
 }

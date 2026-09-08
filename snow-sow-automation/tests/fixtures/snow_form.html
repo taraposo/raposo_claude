@@ -1,39 +1,63 @@
 <!doctype html>
-<html lang="pt-br">
-  <head><meta charset="utf-8" /><title>Novo SOW</title></head>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>New SOW</title></head>
   <body>
     <form id="sow_form" onsubmit="return false;">
-      <p><label for="sow_title">Titulo</label>
-        <input id="sow_title" name="sow_title" type="text" required /></p>
+      <p>Number: <input id="u_sow_contracts.number" type="text" readonly value="" /></p>
 
-      <p><label for="sys_display.sow.vendor">Fornecedor</label>
-        <input id="sys_display.sow.vendor" type="text" autocomplete="off" required />
+      <p><label for="u_sow_contracts.u_sow_name">SOW Name</label>
+        <input id="u_sow_contracts.u_sow_name" type="text" required /></p>
+
+      <p><label for="sys_display.u_sow_contracts.u_vendor">Vendor</label>
+        <input id="sys_display.u_sow_contracts.u_vendor" type="text" autocomplete="off" required />
         <span id="ac_list"></span></p>
 
-      <p><label for="sow_start">Data de inicio</label>
-        <input id="sow_start" type="text" /></p>
+      <p><label for="u_sow_contracts.u_start_date">Start Date</label>
+        <input id="u_sow_contracts.u_start_date" type="text" /></p>
 
-      <p><label for="sow_scope">Escopo</label>
-        <textarea id="sow_scope" rows="4"></textarea></p>
+      <p><label for="u_sow_contracts.u_sow_total_value">SOW Total Value</label>
+        <select id="u_sow_contracts.u_sow_total_value_currency">
+          <option>USD</option><option>BRL</option><option>EUR</option>
+        </select>
+        <input id="u_sow_contracts.u_sow_total_value" type="text" /></p>
 
-      <p><label for="sow_currency">Moeda</label>
-        <select id="sow_currency">
-          <option>BRL</option><option>USD</option><option>EUR</option>
-        </select></p>
+      <p><label for="u_sow_contracts.u_personal_data">Project Involves Use of Personal Data?</label>
+        <input id="u_sow_contracts.u_personal_data" type="checkbox" /></p>
 
-      <p><label for="sow_urgent">Urgente</label>
-        <input id="sow_urgent" type="checkbox" /></p>
+      <!-- Formulario em abas: com tabbed.forms ligado o campo existe no DOM mas
+           fica escondido ate a aba ser aberta. Digitar em elemento escondido falha. -->
+      <p>
+        <button id="tab_description" type="button">SOW Description</button>
+        <button id="tab_cost" type="button">Cost Per Year</button>
+      </p>
+      <div id="pane_description" style="display:none">
+        <label for="u_sow_contracts.u_description">Description</label>
+        <textarea id="u_sow_contracts.u_description" rows="4"></textarea>
+      </div>
 
       <p><input id="attachFile" type="file" style="display:none" /></p>
 
-      <button id="sysverb_insert" type="button">Enviar</button>
-      <p>Numero: <input id="sow_number" type="text" readonly value="" /></p>
+      <button id="sysverb_update" type="button">Save</button>
+      <button id="submit_for_review" type="button">Submit For Review</button>
+      <p>State: <input id="u_sow_contracts.u_state" type="text" readonly value="Draft" /></p>
     </form>
 
     <script>
+      const abas = {
+        tab_description: "pane_description",
+      };
+      for (const [botao, painel] of Object.entries(abas)) {
+        document.getElementById(botao).addEventListener("click", () => {
+          document.getElementById(painel).style.display = "block";
+        });
+      }
+      document.getElementById("tab_cost").addEventListener("click", () => {
+        document.getElementById("pane_description").style.display = "none";
+      });
+
       // Campo de referencia: digitar abre uma sugestao que precisa ser escolhida,
       // igual ao completar do ServiceNow.
-      const vendor = document.getElementById("sys_display.sow.vendor");
+      const vendor = document.getElementById("sys_display.u_sow_contracts.u_vendor");
       const lista = document.getElementById("ac_list");
       vendor.addEventListener("input", () => {
         lista.innerHTML = "";
@@ -44,17 +68,14 @@
         linha.onclick = () => { vendor.value = linha.textContent; lista.innerHTML = ""; };
         lista.appendChild(linha);
       });
-      vendor.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && lista.firstChild) {
-          vendor.value = lista.firstChild.textContent;
-          lista.innerHTML = "";
-          e.preventDefault();
-        }
+
+      document.getElementById("sysverb_update").addEventListener("click", () => {
+        if (!document.getElementById("u_sow_contracts.u_sow_name").value) return;
+        document.getElementById("u_sow_contracts.number").value = "SOW0055347";
       });
 
-      document.getElementById("sysverb_insert").addEventListener("click", () => {
-        if (!document.getElementById("sow_title").value) return;
-        document.getElementById("sow_number").value = "SOW0012345";
+      document.getElementById("submit_for_review").addEventListener("click", () => {
+        document.getElementById("u_sow_contracts.u_state").value = "Review";
       });
     </script>
   </body>

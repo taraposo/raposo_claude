@@ -13,88 +13,118 @@ from snow_sow.ingest import extract_sow, read_docx
 
 
 def test_extrai_o_nucleo_do_documento(sow_docx: Path) -> None:
-    """Campos com rotulo conhecido viram o nucleo tipado."""
+    """Rotulos iguais aos da tela viram os campos do nucleo."""
     sow = extract_sow(read_docx(sow_docx))
 
-    assert sow.title == "Implantacao do portal de compras"
-    assert sow.vendor_name == "ACME Consultoria"
-    assert sow.project_name == "Portal de Compras 2026"
-    assert sow.cost_center == "CC-1042"
+    assert sow.sow_name == "Implementation of the procurement portal"
+    assert sow.vendor == "ACME Consulting"
+    assert sow.sow_type == "Fixed Price"
+    assert sow.function == "Technology"
+    assert sow.sow_owner == "tiago.raposo@empresa.com"
+    assert sow.contracting_approach == "Time and Materials"
+    assert sow.budget == "BUD-2026-118"
+    assert sow.commercial_approver == "maria.silva@empresa.com"
+    assert sow.po_number == "PO4455"
+    assert sow.vendor_sow_number == "VS-99"
+    assert sow.business_capability == "Procurement"
+
+
+def test_datas_no_formato_da_instancia(sow_docx: Path) -> None:
+    """A instancia usa yyyy-MM-dd, e o documento tambem."""
+    sow = extract_sow(read_docx(sow_docx))
+
     assert sow.start_date == date(2026, 10, 1)
     assert sow.end_date == date(2027, 3, 31)
-    assert sow.total_value == Decimal("480000.00")
-    assert sow.currency == "BRL"
-    assert sow.contract_reference == "CT-2026-118"
 
 
-def test_escopo_vem_do_texto_apos_o_titulo(sow_docx: Path) -> None:
-    """O escopo nao tem rotulo proprio, ele e a secao inteira."""
+def test_valores_com_separador_americano(sow_docx: Path) -> None:
+    """A instancia usa ponto decimal e virgula de milhar."""
     sow = extract_sow(read_docx(sow_docx))
 
-    assert sow.scope is not None
-    assert "Levantamento de requisitos" in sow.scope
-    assert "integracao com o ERP" in sow.scope
-    # A secao seguinte nao pode vazar para dentro do escopo.
-    assert "Documento de requisitos" not in sow.scope
+    assert sow.sow_total_value == Decimal("480000.00")
+    assert sow.sow_opex_value == Decimal("300000.00")
+    assert sow.sow_capex_value == Decimal("180000.00")
+    assert sow.currency == "USD"
 
 
-def test_entregas_vem_da_tabela(sow_docx: Path) -> None:
-    """A tabela de entregas e lida pelo cabecalho, nao pela posicao."""
-    entregas = extract_sow(read_docx(sow_docx)).deliverables
+def test_descricao_vem_do_texto_apos_o_titulo(sow_docx: Path) -> None:
+    """Description e obrigatorio na tela e nao tem rotulo proprio no documento."""
+    sow = extract_sow(read_docx(sow_docx))
 
-    assert len(entregas) == 3
-    assert entregas[0].description == "Documento de requisitos"
-    assert entregas[0].due_date == date(2026, 11, 30)
-    assert entregas[2].amount == Decimal("160000.00")
+    assert sow.description is not None
+    assert "Requirements gathering" in sow.description
+    assert "ERP integration" in sow.description
+    # A secao seguinte nao pode vazar para dentro da descricao.
+    assert "120,000.00" not in sow.description
 
 
 def test_rotulo_desconhecido_vira_extra(sow_docx: Path) -> None:
-    """O que o nucleo nao previu nao se perde, vai para extras."""
+    """O que o nucleo nao previu nao se perde, e o mapa decide se usa."""
     sow = extract_sow(read_docx(sow_docx))
 
     assert sow.extras["sla_de_atendimento"] == "8 horas"
 
 
-def test_form_values_achata_o_sow(sow_docx: Path) -> None:
-    """O formulario recebe texto, entao data e valor saem formatados."""
+def test_form_values_usa_o_formato_de_data_da_configuracao(sow_docx: Path) -> None:
+    """O ServiceNow publica o formato do usuario, e a tela so aceita aquele."""
+    sow = extract_sow(read_docx(sow_docx))
+
+    assert sow.form_values()["start_date"] == "2026-10-01"
+    assert sow.form_values(date_format="%d/%m/%Y")["start_date"] == "01/10/2026"
+
+
+def test_valor_vai_sem_separador_de_milhar(sow_docx: Path) -> None:
+    """O campo de valor da tela nao aceita separador de milhar."""
     valores = extract_sow(read_docx(sow_docx)).form_values()
 
-    assert valores["start_date"] == "01/10/2026"
-    assert valores["total_value"] == "480000.00"
-    assert valores["deliverables"].count("\n") == 2
-    assert "requester_email" in valores
+    assert valores["sow_total_value"] == "480000.00"
+
+
+def test_divisao_por_tipo_precisa_fechar_com_o_total(tmp_path: Path) -> None:
+    """A tela avisa: ou divide por tipo, ou informa o total. Somar errado e erro."""
+    from docx import Document
+    from pydantic import ValidationError
+
+    documento = Document()
+    documento.add_paragraph("SOW Name: Servico")
+    documento.add_paragraph("SOW Opex Value: 100.00")
+    documento.add_paragraph("SOW Capex Value: 100.00")
+    documento.add_paragraph("SOW Total Value: 500.00")
+    caminho = tmp_path / "somas.docx"
+    documento.save(str(caminho))
+
+    with pytest.raises(ValidationError, match="divisao por tipo soma"):
+        extract_sow(read_docx(caminho))
 
 
 def test_padroes_entram_quando_o_documento_cala(tmp_path: Path) -> None:
-    """Solicitante e centro de custo podem vir da configuracao."""
+    """Responsavel e moeda podem vir da configuracao."""
     from docx import Document
 
     documento = Document()
-    documento.add_paragraph("Titulo: Servico avulso")
-    documento.add_paragraph("Fornecedor: ACME")
+    documento.add_paragraph("SOW Name: Servico avulso")
+    documento.add_paragraph("Vendor: ACME")
     caminho = tmp_path / "curto.docx"
     documento.save(str(caminho))
 
     sow = extract_sow(
-        read_docx(caminho),
-        default_requester="compras@empresa.com",
-        default_cost_center="CC-0001",
+        read_docx(caminho), default_owner="compras@empresa.com", default_currency="BRL"
     )
 
-    assert sow.requester_email == "compras@empresa.com"
-    assert sow.cost_center == "CC-0001"
+    assert sow.sow_owner == "compras@empresa.com"
+    assert sow.currency == "BRL"
 
 
-def test_documento_sem_titulo_falha(tmp_path: Path) -> None:
-    """Sem titulo nao da para abrir um SOW."""
+def test_documento_sem_nome_falha(tmp_path: Path) -> None:
+    """SOW Name e o primeiro obrigatorio da tela."""
     from docx import Document
 
     documento = Document()
     documento.add_paragraph("um texto corrido qualquer, sem rotulo nenhum, apenas prosa.")
-    caminho = tmp_path / "sem-titulo.docx"
+    caminho = tmp_path / "sem-nome.docx"
     documento.save(str(caminho))
 
-    with pytest.raises(ExtractionError, match="titulo"):
+    with pytest.raises(ExtractionError, match="SOW Name"):
         extract_sow(read_docx(caminho))
 
 
@@ -104,19 +134,11 @@ def test_vigencia_invertida_e_barrada(tmp_path: Path) -> None:
     from pydantic import ValidationError
 
     documento = Document()
-    documento.add_paragraph("Titulo: Servico")
-    documento.add_paragraph("Data de inicio: 01/10/2026")
-    documento.add_paragraph("Data de termino: 01/09/2026")
+    documento.add_paragraph("SOW Name: Servico")
+    documento.add_paragraph("Start Date: 2026-10-01")
+    documento.add_paragraph("End Date: 2026-09-01")
     caminho = tmp_path / "invertido.docx"
     documento.save(str(caminho))
 
     with pytest.raises(ValidationError, match="vigencia invertida"):
         extract_sow(read_docx(caminho))
-
-
-def test_valor_da_entrega_sai_no_formato_brasileiro(sow_docx: Path) -> None:
-    """A lista de entregas e lida por pessoas, entao segue o padrao daqui."""
-    entregas = extract_sow(read_docx(sow_docx)).form_values()["deliverables"]
-
-    assert "80.000,00" in entregas
-    assert "240.000,00" in entregas

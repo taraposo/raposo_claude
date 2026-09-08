@@ -45,6 +45,14 @@ class FieldSpec(Locator):
         default=None,
         description="Item da lista de sugestoes de um campo de referencia, quando existir",
     )
+    activate: Locator | None = Field(
+        default=None,
+        description=(
+            "Elemento a clicar antes de preencher. Serve para campo em aba: com "
+            "formulario em abas o campo existe no DOM mas fica escondido, e "
+            "digitar em elemento escondido falha"
+        ),
+    )
 
 
 class FieldMap(BaseModel):
@@ -56,7 +64,16 @@ class FieldMap(BaseModel):
         description="Iframe onde o formulario vive. Use null no Service Portal, que nao usa iframe",
     )
     fields: list[FieldSpec]
-    submit: Locator | None = None
+    save: Locator | None = Field(
+        default=None, description="Botao que grava o registro sem disparar aprovacao"
+    )
+    submit_for_review: Locator | None = Field(
+        default=None,
+        description=(
+            "Botao que envia para revisao. Dispara a cadeia de aprovacao, entao a "
+            "automacao so o aciona quando o operador pede explicitamente"
+        ),
+    )
     record_number: Locator | None = None
     attachment_button: Locator | None = None
     attachment_input: Locator | None = None

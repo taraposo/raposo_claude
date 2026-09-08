@@ -15,8 +15,8 @@ from snow_sow.ingest.extractor import LABELS
 
 # Campos que existem na tela mas nao chegam como rotulo no documento.
 FORM_ONLY_LABELS: dict[str, tuple[str, ...]] = {
-    "scope": ("escopo", "scope", "descricao", "description", "short description"),
-    "deliverables": ("entregas", "entregaveis", "deliverables"),
+    "description": ("description", "descricao", "escopo", "scope"),
+    "number": ("number", "numero"),
 }
 
 ALL_LABELS = {**LABELS, **FORM_ONLY_LABELS}
@@ -64,7 +64,8 @@ def build_field_map_draft(capture: dict[str, Any]) -> dict[str, Any]:
         "form_url": capture.get("url"),
         "frame": capture.get("frame", "gsft_main"),
         "fields": campos,
-        "submit": _find_action(elementos, ("submit", "enviar", "salvar", "save", "order now")),
+        "save": _find_action(elementos, ("save", "submit", "salvar", "update")),
+        "submit_for_review": _find_action(elementos, ("submit for review", "enviar para revisao")),
         "record_number": None,
         "attachment_input": _find_attachment(elementos),
     }

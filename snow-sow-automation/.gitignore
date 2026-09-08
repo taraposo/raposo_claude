@@ -15,3 +15,7 @@ out/
 # Perfil do navegador com a sessao SSO. Contem cookies de autenticacao.
 chrome-profile/
 session_cookies.json
+
+# Mapa da instancia e captura da tela, ambos locais.
+sow_fields.json
+captura-snow.json

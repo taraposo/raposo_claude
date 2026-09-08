@@ -50,14 +50,19 @@ class Settings(BaseSettings):
     window_size: str = Field(default="1600,1200", alias="SNOW_WINDOW_SIZE")
 
     attach_source: bool = Field(
-        default=False,
+        default=True,
         alias="SNOW_ATTACH_SOURCE",
-        description="Anexa o proprio documento Word ao registro depois de preencher",
+        description=(
+            "Anexa o documento Word ao registro. A propria tela avisa que o "
+            "documento do SOW e obrigatorio antes do envio para revisao"
+        ),
     )
-    date_format: str = Field(default="%d/%m/%Y", alias="SNOW_DATE_FORMAT")
+    # A tela do ServiceNow usa o formato do usuario, publicado na propria pagina
+    # em g_user_date_format. Nesta instancia e yyyy-MM-dd.
+    date_format: str = Field(default="%Y-%m-%d", alias="SNOW_DATE_FORMAT")
 
-    default_requester: str | None = Field(default=None, alias="SNOW_DEFAULT_REQUESTER")
-    default_cost_center: str | None = Field(default=None, alias="SNOW_DEFAULT_COST_CENTER")
+    default_owner: str | None = Field(default=None, alias="SNOW_DEFAULT_OWNER")
+    default_currency: str | None = Field(default=None, alias="SNOW_DEFAULT_CURRENCY")
 
     def resolved_form_url(self, from_map: str | None) -> str:
         """Decide qual endereco abrir, com o ambiente tendo a ultima palavra."""

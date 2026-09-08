@@ -3,6 +3,22 @@
 O projeto precisa saber onde ficam os campos na sua instancia. Esse mapa nao pode
 ser adivinhado: muda por instancia, por item de catalogo e por tabela.
 
+## Comece pelo rascunho pronto
+
+A tela `SOW Contracts`, da tabela `u_sow_contracts`, ja tem um rascunho no
+repositorio:
+
+```bash
+cp sow_fields.u_sow_contracts.json sow_fields.json
+```
+
+Dele, tres coisas vieram da tela e podem ser confiadas: os rotulos, quais campos
+tem o asterisco de obrigatorio e em qual aba cada campo mora. Uma coisa e chute
+informado: o nome da coluna. `u_sow_contracts.u_sow_name` e a convencao do
+ServiceNow, nao uma leitura da pagina, e a captura abaixo e o que transforma isso
+em certeza. Rodar valendo sem conferir gasta uma execucao para descobrir que um
+campo nao foi encontrado.
+
 ## Passo a passo
 
 1. Abra no ServiceNow a tela de criacao do SOW, com os campos visiveis.
@@ -32,6 +48,40 @@ preenchido, em silencio.
 pelas classes de campo obrigatorio do ServiceNow, mas nem toda instancia marca do
 mesmo jeito. Ajuste `"required": true` a mao onde faltar. E isso que faz um
 documento incompleto falhar antes de abrir o navegador.
+
+## Campo que mora em outra aba
+
+Com formulario em abas o campo existe no DOM desde que a pagina abre, so que
+escondido, e digitar em elemento escondido falha. A saida e dizer no mapa qual
+elemento abre a aba:
+
+```json
+{
+  "canonical": "description",
+  "selector": "#u_sow_contracts\\.u_description",
+  "widget": "textarea",
+  "required": true,
+  "label": "SOW Description",
+  "activate": {
+    "selector": "//span[contains(@class,'tab_caption_text') and normalize-space()='SOW Description']",
+    "by": "xpath"
+  }
+}
+```
+
+Se o xpath do titulo da aba nao pegar na sua instancia, clique na aba com o
+inspetor aberto e use o `id` do elemento clicado, que e mais estavel do que
+classe.
+
+## Formato de data e de valor
+
+A tela usa o formato de data do usuario, e ela mesma publica esse formato no
+codigo da pagina, em `g_user_date_format`. Procure por ele no fonte da tela e
+traduza para o Python: `yyyy-MM-dd` vira `SNOW_DATE_FORMAT=%Y-%m-%d`,
+`dd/MM/yyyy` vira `%d/%m/%Y`.
+
+O campo de valor recusa separador de milhar, entao o projeto escreve `480000.00`.
+Digitar `480,000.00` faz a tela reclamar de numero invalido.
 
 ## Descobrir o tipo da tela
 

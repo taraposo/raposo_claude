@@ -30,6 +30,7 @@ class FillReport:
     failed: dict[str, str] = field(default_factory=dict)
     record_number: str | None = None
     attached: bool = False
+    sent_for_review: bool = False
 
     @property
     def ok(self) -> bool:
@@ -108,6 +109,10 @@ class SowForm:
 
     def _fill_one(self, spec: FieldSpec, value: str) -> None:
         """Preenche um campo conforme o tipo declarado no mapa."""
+        if spec.activate:
+            # Formulario em abas esconde o campo ate a aba certa ser aberta.
+            self._find(spec.activate).click()
+
         element = self._find(spec)
 
         if spec.widget is Widget.CHECKBOX:
@@ -210,12 +215,16 @@ class SowForm:
         campo.send_keys(str(arquivo))
         return True
 
-    def submit(self) -> str | None:
-        """Envia o formulario e devolve o numero do registro, quando a tela mostra."""
-        if not self.field_map.submit:
-            raise AutomationError("o mapa de campos nao declara o botao de envio")
+    def save(self) -> str | None:
+        """Grava o registro e devolve o numero, quando a tela mostra.
 
-        self._find(self.field_map.submit).click()
+        Gravar nao dispara a cadeia de aprovacao. Para isso existe
+        submit_for_review, que so roda quando o operador pede.
+        """
+        if not self.field_map.save:
+            raise AutomationError("o mapa de campos nao declara o botao de gravar")
+
+        self._find(self.field_map.save).click()
 
         if not self.field_map.record_number:
             return None
@@ -224,11 +233,17 @@ class SowForm:
             elemento = self._find(self.field_map.record_number)
         except AutomationError as exc:
             raise AutomationError(
-                "o formulario foi enviado mas o numero do registro nao apareceu. "
-                "Confira no ServiceNow antes de reenviar, para nao duplicar"
+                "o formulario foi gravado mas o numero do registro nao apareceu. "
+                "Confira no ServiceNow antes de repetir, para nao duplicar"
             ) from exc
 
         return (elemento.get_attribute("value") or elemento.text or "").strip() or None
+
+    def submit_for_review(self) -> None:
+        """Envia o SOW para revisao, o que dispara a cadeia de aprovacao."""
+        if not self.field_map.submit_for_review:
+            raise AutomationError("o mapa de campos nao declara o botao de enviar para revisao")
+        self._find(self.field_map.submit_for_review).click()
 
 
 def _as_by(locator: Locator) -> tuple[str, str]:

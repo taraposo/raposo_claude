@@ -87,6 +87,9 @@ class DocxContent:
                     found.setdefault(pair[0], pair[1])
                 continue
 
+            if _is_data_table(block):
+                continue
+
             for row in block.rows:
                 cells = [cell for cell in row if cell]
                 if len(cells) == 2 and cells[0] and cells[1]:
@@ -162,6 +165,27 @@ def _split_pair(text: str) -> tuple[str, str] | None:
         if label and value and len(label) <= 60:
             return normalize_label(label), value
     return None
+
+
+def _is_data_table(block: TableBlock) -> bool:
+    """Tabela de dados, com cabecalho e linhas, em vez de pares rotulo e valor.
+
+    O sinal e a primeira coluna: em tabela de rotulos ela traz nomes de campo, e
+    em tabela de dados traz o proprio dado, como o ano em "Cost Per Year". Sem
+    essa distincao o cabecalho vira um campo chamado "year" com valor "Value", e
+    cada linha vira um campo com nome de ano.
+    """
+    body = block.body
+    if not body:
+        return False
+    return all(row and _looks_numeric(row[0]) for row in body)
+
+
+def _looks_numeric(text: str) -> bool:
+    """Texto formado so por numero, com pontuacao de data ou de valor."""
+    return (
+        bool(text) and bool(re.fullmatch(r"[\d.,/\-\s]+", text)) and any(c.isdigit() for c in text)
+    )
 
 
 def _clean(text: str) -> str:

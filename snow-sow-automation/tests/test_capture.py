@@ -8,45 +8,46 @@ from snow_sow.capture import build_field_map_draft
 from snow_sow.errors import FieldMapError
 
 CAPTURA = {
-    "url": "https://empresa.service-now.com/sow.do",
+    "url": "https://empresa.service-now.com/u_sow_contracts.do",
     "frame": "gsft_main",
     "elements": [
         {
             "tag": "input",
             "type": "text",
-            "id": "sow_title",
-            "label": "Titulo",
-            "selector": "#sow_title",
+            "id": "u_sow_contracts.u_sow_name",
+            "label": "SOW Name",
+            "selector": "#u_sow_contracts.u_sow_name",
             "required": True,
         },
         {
             "tag": "input",
             "type": "text",
-            "id": "sys_display.sow.vendor",
-            "label": "Fornecedor",
-            "selector": "#sys_display.sow.vendor",
+            "id": "sys_display.u_sow_contracts.u_vendor",
+            "label": "Vendor",
+            "selector": "#sys_display.u_sow_contracts.u_vendor",
             "required": True,
         },
         {
             "tag": "input",
             "type": "text",
-            "id": "sow_start",
-            "label": "Data de inicio",
-            "selector": "#sow_start",
+            "id": "u_sow_contracts.u_start_date",
+            "label": "Start Date",
+            "selector": "#u_sow_contracts.u_start_date",
         },
         {
             "tag": "textarea",
             "type": None,
-            "id": "sow_scope",
-            "label": "Escopo",
-            "selector": "#sow_scope",
+            "id": "u_sow_contracts.u_description",
+            "label": "Description",
+            "selector": "#u_sow_contracts.u_description",
+            "required": True,
         },
         {
             "tag": "select",
             "type": None,
-            "id": "sow_currency",
-            "label": "Moeda",
-            "selector": "#sow_currency",
+            "id": "u_sow_contracts.u_currency",
+            "label": "Currency",
+            "selector": "#u_sow_contracts.u_currency",
         },
         {
             "tag": "input",
@@ -58,9 +59,16 @@ CAPTURA = {
         {
             "tag": "button",
             "type": None,
-            "id": "sysverb_insert",
-            "text": "Enviar",
-            "selector": "#sysverb_insert",
+            "id": "sysverb_update",
+            "text": "Save",
+            "selector": "#sysverb_update",
+        },
+        {
+            "tag": "button",
+            "type": None,
+            "id": "submit_review",
+            "text": "Submit For Review",
+            "selector": "#submit_review",
         },
     ],
 }
@@ -71,9 +79,9 @@ def test_reconhece_campos_e_tipos() -> None:
     rascunho = build_field_map_draft(CAPTURA)
     por_nome = {campo["canonical"]: campo for campo in rascunho["fields"]}
 
-    assert por_nome["title"]["widget"] == "text"
-    assert por_nome["title"]["required"] is True
-    assert por_nome["scope"]["widget"] == "textarea"
+    assert por_nome["sow_name"]["widget"] == "text"
+    assert por_nome["sow_name"]["required"] is True
+    assert por_nome["description"]["widget"] == "textarea"
     assert por_nome["currency"]["widget"] == "select"
     assert por_nome["start_date"]["widget"] == "date"
 
@@ -81,16 +89,17 @@ def test_reconhece_campos_e_tipos() -> None:
 def test_campo_de_referencia_sai_do_padrao_do_servicenow() -> None:
     """O id sys_display.<tabela>.<campo> identifica campo de referencia."""
     rascunho = build_field_map_draft(CAPTURA)
-    fornecedor = next(c for c in rascunho["fields"] if c["canonical"] == "vendor_name")
+    fornecedor = next(c for c in rascunho["fields"] if c["canonical"] == "vendor")
 
     assert fornecedor["widget"] == "reference"
 
 
-def test_encontra_envio_e_anexo() -> None:
-    """Botao de envio pelo texto, input de anexo pelo type."""
+def test_separa_gravar_de_enviar_para_revisao() -> None:
+    """Confundir os dois dispararia aprovacao sem ninguem pedir."""
     rascunho = build_field_map_draft(CAPTURA)
 
-    assert rascunho["submit"]["selector"] == "#sysverb_insert"
+    assert rascunho["save"]["selector"] == "#sysverb_update"
+    assert rascunho["submit_for_review"]["selector"] == "#submit_review"
     assert rascunho["attachment_input"]["selector"] == "#attachFile"
     assert rascunho["frame"] == "gsft_main"
 

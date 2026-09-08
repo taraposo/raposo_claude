@@ -24,8 +24,10 @@ cli.py                    interface de linha de comando
 
 **O nome canonico e o unico acordo entre as pontas.** O leitor do Word nao sabe
 que existe ServiceNow, e o preenchedor nao sabe que existe Word. Os dois falam
-`vendor_name`, `start_date`, `scope`. Isso permite trocar o modelo do documento
-sem mexer na tela, e trocar de instancia sem mexer na leitura.
+`sow_name`, `vendor`, `start_date`, `description`. Sao os rotulos da tela
+normalizados, escolha proposital: um nome inventado exigiria uma tabela de
+traducao que so serviria para esconder erro de digitacao. Isso permite trocar o
+modelo do documento sem mexer na tela, e trocar de instancia sem mexer na leitura.
 
 **O nucleo e tipado, o resto e preservado.** Campos que toda empresa tem viram
 atributos com data e Decimal de verdade, e passam por validacao, como a vigencia
@@ -33,10 +35,15 @@ que nao pode terminar antes de comecar. Rotulos fora do previsto nao sao
 descartados: viram `extras`, e o mapa de campos decide se alguma coisa na tela os
 recebe. Isso evita que cada empresa precise de um fork do projeto.
 
-**A ordem do documento e preservada.** O escopo de um SOW raramente tem rotulo
-proprio, ele e o texto que vem depois do titulo "Escopo". Sem a ordem original
+**A ordem do documento e preservada.** A descricao de um SOW raramente tem rotulo
+proprio, ela e o texto que vem depois do titulo "Description". Sem a ordem original
 nao ha como saber o que pertence a qual secao, por isso o leitor percorre o corpo
 do arquivo em vez de ler paragrafos e tabelas em listas separadas.
+
+**A divisao por tipo de valor e conferida no dominio.** A tela pede o valor total
+ou a divisao entre opex, capex e transformacao. Quando o documento traz as duas
+coisas e a soma nao fecha, o modelo recusa: registro com numeros que se contradizem
+volta como retrabalho depois da aprovacao, quando sai caro.
 
 **Obrigatorio e conferido antes de abrir o navegador.** A tela e a fonte da
 verdade sobre o que e obrigatorio, e isso vive no mapa de campos. O pipeline
@@ -52,6 +59,22 @@ declarar `"frame": null` para nem tentar.
 
 Esse comportamento tem teste: `test_entra_no_iframe_do_formulario` prova que os
 campos nao existem antes da troca e existem depois.
+
+## Formulario em abas
+
+A tela do SOW roda com `tabbed.forms` ligado: os campos das outras abas existem no
+DOM desde o inicio, porem escondidos, e o Selenium recusa digitar em elemento
+invisivel. Cada campo do mapa pode declarar `activate`, o elemento clicado antes
+do preenchimento, e e assim que a descricao e alcancada.
+
+Vale a mesma logica do iframe: a automacao nao adivinha a aba, quem sabe e o mapa.
+
+## Gravar e enviar para revisao
+
+Sao dois botoes e dois metodos. `save()` grava o rascunho e le o numero do
+registro. `submit_for_review()` dispara a cadeia de aprovacao, envolve outras
+pessoas e nao se desfaz sozinho, por isso a CLI so o chama com
+`--enviar-para-revisao` e nunca por padrao.
 
 ## Tipos de campo
 
@@ -86,3 +109,6 @@ consome `form_values()` e nao conhece a origem.
 - A consulta de um SOW ja criado nao foi implementada, so a criacao.
 - O teste de navegador roda contra um formulario local que imita o ServiceNow.
   Ele prova a mecanica, nao que os seletores da sua instancia estao certos.
+- O `sow_fields.u_sow_contracts.json` tem os rotulos, os obrigatorios e as abas da
+  tela real, mas os nomes de coluna seguem a convencao do ServiceNow e ainda
+  precisam da confirmacao de uma captura feita dentro do `gsft_main`.

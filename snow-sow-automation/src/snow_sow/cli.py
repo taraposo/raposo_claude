@@ -32,8 +32,8 @@ def _read(document: Path) -> StatementOfWork:
     settings = get_settings()
     return extract_sow(
         read_docx(document),
-        default_requester=settings.default_requester,
-        default_cost_center=settings.default_cost_center,
+        default_owner=settings.default_owner,
+        default_currency=settings.default_currency,
     )
 
 
@@ -43,7 +43,7 @@ def _show(sow: StatementOfWork) -> None:
     tabela.add_column("Campo")
     tabela.add_column("Valor", overflow="fold")
 
-    for nome, valor in sow.form_values().items():
+    for nome, valor in sow.form_values(date_format=get_settings().date_format).items():
         tabela.add_row(nome, escape(valor if len(valor) < 300 else valor[:297] + "..."))
     console.print(tabela)
 
@@ -84,7 +84,7 @@ def conferir(document: DocumentArg) -> None:
         console.print(f"[red]{escape(str(exc))}[/red]")
         raise typer.Exit(code=1) from exc
 
-    valores = sow.form_values()
+    valores = sow.form_values(date_format=settings.date_format)
     faltando = field_map.missing_required(valores)
     nao_mapeados = [nome for nome in valores if nome not in field_map.by_canonical]
 
@@ -110,13 +110,24 @@ def conferir(document: DocumentArg) -> None:
 @app.command()
 def criar(
     document: DocumentArg,
-    enviar: Annotated[
-        bool, typer.Option("--enviar/--nao-enviar", help="Clica o botao de envio")
+    gravar: Annotated[
+        bool, typer.Option("--gravar/--nao-gravar", help="Clica o botao que grava o registro")
     ] = True,
+    enviar_para_revisao: Annotated[
+        bool,
+        typer.Option(
+            "--enviar-para-revisao",
+            help="Dispara a cadeia de aprovacao. Desligado por padrao, de proposito",
+        ),
+    ] = False,
     anexar: Annotated[bool | None, typer.Option("--anexar/--sem-anexo")] = None,
     visivel: Annotated[bool, typer.Option("--visivel", help="Mostra o navegador")] = False,
 ) -> None:
-    """Preenche o formulario do SOW no ServiceNow."""
+    """Preenche o formulario do SOW no ServiceNow.
+
+    Por padrao grava e para por ai. Enviar para revisao dispara a cadeia de
+    aprovacao, entao exige pedido explicito.
+    """
     from snow_sow.driver import build_driver, session_looks_valid
     from snow_sow.snow import SowForm
 
@@ -129,7 +140,7 @@ def criar(
         console.print(f"[red]{escape(str(exc))}[/red]")
         raise typer.Exit(code=1) from exc
 
-    valores = sow.form_values()
+    valores = sow.form_values(date_format=settings.date_format)
     driver = build_driver(settings, headless=False if visivel else None)
 
     try:
@@ -148,8 +159,12 @@ def criar(
         if anexar if anexar is not None else settings.attach_source:
             report.attached = form.attach(document)
 
-        if enviar and report.ok:
-            report.record_number = form.submit()
+        if gravar and report.ok:
+            report.record_number = form.save()
+
+        if enviar_para_revisao and report.ok:
+            form.submit_for_review()
+            report.sent_for_review = True
     except SowError as exc:
         console.print(f"[red]{escape(str(exc))}[/red]")
         raise typer.Exit(code=1) from exc
@@ -165,11 +180,14 @@ def criar(
     for nome, erro in report.failed.items():
         console.print(f"[red]falhou {nome}:[/red] {escape(erro)}")
     if report.record_number:
-        console.print(f"[bold green]registro criado: {escape(report.record_number)}[/bold green]")
-    elif enviar and report.ok:
-        console.print("[yellow]enviado, mas a tela nao mostrou o numero do registro[/yellow]")
-    elif not enviar:
-        console.print("[yellow]formulario preenchido e nao enviado, a seu pedido[/yellow]")
+        console.print(f"[bold green]registro gravado: {escape(report.record_number)}[/bold green]")
+    elif gravar and report.ok:
+        console.print("[yellow]gravado, mas a tela nao mostrou o numero do registro[/yellow]")
+    else:
+        console.print("[yellow]formulario preenchido e nao gravado, a seu pedido[/yellow]")
+
+    if report.sent_for_review:
+        console.print("[bold]enviado para revisao, a aprovacao foi disparada[/bold]")
 
     if not report.ok:
         raise typer.Exit(code=1)

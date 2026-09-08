@@ -101,46 +101,47 @@ def sow_docx(tmp_path: Path) -> Path:
 
 
 def build_sow_docx(destination: Path) -> Path:
-    """Escreve um SOW no formato que o time usa, com rotulos e tabela de entregas."""
+    """Escreve um SOW com os rotulos do formulario u_sow_contracts."""
     from docx import Document
 
     document = Document()
     document.add_heading("Statement of Work", level=1)
 
     for linha in (
-        "Titulo: Implantacao do portal de compras",
-        "Projeto: Portal de Compras 2026",
-        "Fornecedor: ACME Consultoria",
-        "Solicitante: ticoraposo@gmail.com",
-        "Centro de custo: CC-1042",
-        "Data de inicio: 01/10/2026",
-        "Data de termino: 31/03/2027",
-        "Valor total: R$ 480.000,00",
-        "Moeda: BRL",
-        "Contrato: CT-2026-118",
+        "SOW Name: Implementation of the procurement portal",
+        "Vendor: ACME Consulting",
+        "SOW Type: Fixed Price",
+        "Function: Technology",
+        "SOW Owner: tiago.raposo@empresa.com",
+        "Contracting Approach: Time and Materials",
+        "Start Date: 2026-10-01",
+        "End Date: 2027-03-31",
+        "SOW Opex Value: 300,000.00",
+        "SOW Capex Value: 180,000.00",
+        "SOW Total Value: 480,000.00",
+        "Currency: USD",
+        "Budget: BUD-2026-118",
+        "Commercial Approver: maria.silva@empresa.com",
+        "PO Number: PO4455",
+        "Vendor SOW Number: VS-99",
+        "Business capability: Procurement",
         "Sla de atendimento: 8 horas",
     ):
         document.add_paragraph(linha)
 
-    document.add_heading("Escopo", level=2)
-    document.add_paragraph("Levantamento de requisitos junto as areas de compras e fiscal.")
-    document.add_paragraph("Implantacao do portal e integracao com o ERP.")
+    document.add_heading("Description", level=2)
+    document.add_paragraph("Requirements gathering with the procurement and tax teams.")
+    document.add_paragraph("Portal implementation and ERP integration.")
 
-    document.add_heading("Entregas", level=2)
-    tabela = document.add_table(rows=1, cols=3)
+    document.add_heading("Cost Per Year", level=2)
+    tabela = document.add_table(rows=1, cols=2)
     cabecalho = tabela.rows[0].cells
-    cabecalho[0].text = "Entrega"
-    cabecalho[1].text = "Data"
-    cabecalho[2].text = "Valor"
-    for descricao, data, valor in (
-        ("Documento de requisitos", "30/11/2026", "80.000,00"),
-        ("Portal em homologacao", "31/01/2027", "240.000,00"),
-        ("Portal em producao", "31/03/2027", "160.000,00"),
-    ):
+    cabecalho[0].text = "Year"
+    cabecalho[1].text = "Value"
+    for ano, valor in (("2026", "120,000.00"), ("2027", "360,000.00")):
         linha = tabela.add_row().cells
-        linha[0].text = descricao
-        linha[1].text = data
-        linha[2].text = valor
+        linha[0].text = ano
+        linha[1].text = valor
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     document.save(str(destination))
