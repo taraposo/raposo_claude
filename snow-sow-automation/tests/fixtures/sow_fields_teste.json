@@ -1,0 +1,14 @@
+{
+  "frame": "gsft_main",
+  "fields": [
+    { "canonical": "title", "selector": "#sow_title", "widget": "text", "required": true, "label": "Titulo" },
+    { "canonical": "vendor_name", "selector": "#sys_display\\.sow\\.vendor", "widget": "reference", "required": true, "label": "Fornecedor", "option_selector": ".ac_row" },
+    { "canonical": "start_date", "selector": "#sow_start", "widget": "date", "label": "Data de inicio" },
+    { "canonical": "scope", "selector": "#sow_scope", "widget": "textarea", "label": "Escopo" },
+    { "canonical": "currency", "selector": "#sow_currency", "widget": "select", "label": "Moeda" },
+    { "canonical": "urgente", "selector": "#sow_urgent", "widget": "checkbox", "label": "Urgente" }
+  ],
+  "submit": { "selector": "#sysverb_insert", "by": "css" },
+  "record_number": { "selector": "#sow_number", "by": "css" },
+  "attachment_input": { "selector": "#attachFile", "by": "css" }
+}

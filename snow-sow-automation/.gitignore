@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+out/
+*.log
+.DS_Store
+
+# Perfil do navegador com a sessao SSO. Contem cookies de autenticacao.
+chrome-profile/
+session_cookies.json
