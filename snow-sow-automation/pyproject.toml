@@ -1,0 +1,58 @@
+[project]
+name = "snow-sow-automation"
+version = "0.1.0"
+description = "Le um SOW em Word e cria o registro correspondente no ServiceNow com Selenium"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-docx>=1.1",
+    "rich>=13.7",
+    "selenium>=4.21",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10",
+    "pytest>=8.2",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+snow-sow = "snow_sow.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/snow_sow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# A raiz entra no caminho porque tests/test_snow_form.py importa tests.conftest.
+# Sem ela o teste so passa com "python -m pytest", que acrescenta o diretorio
+# atual sozinho, e quebra no "pytest" puro que a integracao continua roda.
+pythonpath = ["src", "."]
+addopts = "-q"
+markers = ["navegador: exige Chromium instalado, roda contra um formulario local"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["snow_sow"]
+mypy_path = "src"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["docx.*"]
+ignore_missing_imports = true

@@ -1,0 +1,77 @@
+{
+  "_comentario": [
+    "Rascunho do mapa de campos da tela SOW Contracts (tabela u_sow_contracts).",
+    "Os rotulos, os obrigatorios e as abas vieram da propria tela. Os ids seguem a",
+    "convencao do ServiceNow, u_sow_contracts.<coluna> para o campo e",
+    "sys_display.u_sow_contracts.<coluna> para campo de referencia, mas o nome da",
+    "coluna precisa ser confirmado: so a captura feita dentro do iframe gsft_main",
+    "diz o nome real. Rode tools/capturar-campos-snow.js na tela aberta e depois",
+    "'snow-sow campos captura-snow.json' para gerar a versao definitiva.",
+    "Copie este arquivo para sow_fields.json antes de usar."
+  ],
+
+  "_endereco": [
+    "O nav_to.do e proposital: abrir u_sow_contracts.do direto entrega a pagina sem",
+    "o iframe gsft_main, e ai o campo 'frame' abaixo nao encontra nada."
+  ],
+  "form_url": "/nav_to.do?uri=u_sow_contracts.do%3Fsys_id%3D-1",
+  "frame": "gsft_main",
+
+  "fields": [
+    { "canonical": "sow_name", "selector": "#u_sow_contracts\\.u_sow_name", "widget": "text", "required": true, "label": "SOW Name" },
+    { "canonical": "vendor", "selector": "#sys_display\\.u_sow_contracts\\.u_vendor", "widget": "reference", "required": true, "label": "Vendor", "option_selector": ".ac_row" },
+    { "canonical": "sow_type", "selector": "#u_sow_contracts\\.u_sow_type", "widget": "select", "required": true, "label": "SOW Type" },
+    { "canonical": "function", "selector": "#u_sow_contracts\\.u_function", "widget": "select", "required": true, "label": "Function" },
+    { "canonical": "sow_owner", "selector": "#sys_display\\.u_sow_contracts\\.u_sow_owner", "widget": "reference", "required": true, "label": "SOW Owner", "option_selector": ".ac_row" },
+    { "canonical": "contracting_approach", "selector": "#u_sow_contracts\\.u_contracting_approach", "widget": "select", "required": true, "label": "Contracting Approach" },
+    { "canonical": "start_date", "selector": "#u_sow_contracts\\.u_start_date", "widget": "date", "required": true, "label": "Start Date" },
+    { "canonical": "end_date", "selector": "#u_sow_contracts\\.u_end_date", "widget": "date", "required": true, "label": "End Date" },
+    { "canonical": "currency", "selector": "#u_sow_contracts\\.u_sow_total_value_currency", "widget": "select", "label": "Moeda do valor total" },
+    { "canonical": "sow_total_value", "selector": "#u_sow_contracts\\.u_sow_total_value", "widget": "text", "required": true, "label": "SOW Total Value" },
+    { "canonical": "sow_opex_value", "selector": "#u_sow_contracts\\.u_sow_opex_value", "widget": "text", "label": "SOW Opex Value" },
+    { "canonical": "sow_capex_value", "selector": "#u_sow_contracts\\.u_sow_capex_value", "widget": "text", "label": "SOW Capex Value" },
+    { "canonical": "sow_transformation_value", "selector": "#u_sow_contracts\\.u_sow_transformation_value", "widget": "text", "label": "SOW Transformation Value" },
+    { "canonical": "budget", "selector": "#sys_display\\.u_sow_contracts\\.u_budget", "widget": "reference", "required": true, "label": "Budget", "option_selector": ".ac_row" },
+    { "canonical": "commercial_approver", "selector": "#sys_display\\.u_sow_contracts\\.u_commercial_approver", "widget": "reference", "required": true, "label": "Commercial Approver", "option_selector": ".ac_row" },
+    { "canonical": "ppm_project_id", "selector": "#u_sow_contracts\\.u_ppm_project_id", "widget": "text", "label": "PPM Project ID" },
+    { "canonical": "portfolio", "selector": "#u_sow_contracts\\.u_portfolio", "widget": "select", "label": "Portfolio" },
+    { "canonical": "business_capability", "selector": "#sys_display\\.u_sow_contracts\\.u_business_capability", "widget": "reference", "label": "Business capability", "option_selector": ".ac_row" },
+    { "canonical": "parent_contract", "selector": "#sys_display\\.u_sow_contracts\\.u_parent_contract", "widget": "reference", "label": "Parent Contract", "option_selector": ".ac_row" },
+    { "canonical": "vendor_sow_number", "selector": "#u_sow_contracts\\.u_vendor_sow_number", "widget": "text", "label": "Vendor SOW Number" },
+    { "canonical": "po_number", "selector": "#u_sow_contracts\\.u_po_number", "widget": "text", "label": "PO Number" },
+    { "canonical": "po_expiry_date", "selector": "#u_sow_contracts\\.u_po_expiry_date", "widget": "date", "label": "PO Expiry Date" },
+    {
+      "canonical": "description",
+      "selector": "#u_sow_contracts\\.u_description",
+      "widget": "textarea",
+      "required": true,
+      "label": "SOW Description",
+      "activate": {
+        "selector": "//span[contains(@class,'tab_caption_text') and normalize-space()='SOW Description']",
+        "by": "xpath"
+      }
+    },
+    {
+      "canonical": "comments_for_approver",
+      "selector": "#u_sow_contracts\\.u_comments_for_approver",
+      "widget": "textarea",
+      "label": "Comments for Approver",
+      "activate": {
+        "selector": "//span[contains(@class,'tab_caption_text') and normalize-space()='Approval']",
+        "by": "xpath"
+      }
+    }
+  ],
+
+  "_botoes": [
+    "Gravar e enviar para revisao sao acoes diferentes: sysverb_update grava o",
+    "rascunho, e o botao de revisao dispara a cadeia de aprovacao. Em registro novo",
+    "a instancia pode mostrar 'Submit' (#sysverb_insert) no lugar de 'Save'.",
+    "Confirme na captura antes de rodar valendo."
+  ],
+  "save": { "selector": "#sysverb_update", "by": "css" },
+  "submit_for_review": { "selector": "button[id*='submit_for_review']", "by": "css" },
+  "record_number": { "selector": "#u_sow_contracts\\.number", "by": "css" },
+  "attachment_button": { "selector": "#header_add_attachment", "by": "css" },
+  "attachment_input": { "selector": "#attachFile", "by": "css" }
+}
