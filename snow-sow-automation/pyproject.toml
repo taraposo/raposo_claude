@@ -33,7 +33,10 @@ packages = ["src/snow_sow"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+# A raiz entra no caminho porque tests/test_snow_form.py importa tests.conftest.
+# Sem ela o teste so passa com "python -m pytest", que acrescenta o diretorio
+# atual sozinho, e quebra no "pytest" puro que a integracao continua roda.
+pythonpath = ["src", "."]
 addopts = "-q"
 markers = ["navegador: exige Chromium instalado, roda contra um formulario local"]
 
