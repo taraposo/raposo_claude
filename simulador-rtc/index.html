@@ -36,7 +36,7 @@ button{font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:8px 14px
 button:hover{border-color:var(--teal)}button:active{transform:translateY(1px)}
 button.pri{background:var(--teal);color:var(--bg);border-color:var(--teal)}
 .seg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
-.seg button{flex:1;border:0;border-radius:0;min-height:38px;background:var(--bg)}
+.seg button{flex:1;border:0;border-radius:0;min-height:38px;padding:8px 6px;background:var(--bg)}
 .seg button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
 .line{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
 .line .row{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:8px;align-items:end}
@@ -94,17 +94,37 @@ tr.tot td{font-weight:600}
           <button type="button" data-p="com">Comércio</button>
           <button type="button" data-p="ind">Indústria</button>
           <button type="button" data-p="srv">Serviços</button>
+          <button type="button" data-p="den">Dentista</button>
         </div>
-        <label>Regime de PIS e Cofins hoje</label>
+        <label>Regime tributário hoje</label>
         <div class="seg" id="regime">
           <button type="button" data-r="real">Lucro Real</button>
-          <button type="button" data-r="pres">Lucro Presumido</button>
+          <button type="button" data-r="pres">Presumido</button>
+          <button type="button" data-r="sn">Simples</button>
         </div>
         <label for="rec">Receita bruta anual</label>
         <div class="unit"><input id="rec" inputmode="decimal" value="12.000.000"><span>R$</span></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="pSN" hidden>
+        <h3>Simples Nacional</h3>
+        <label for="anexo">Anexo</label>
+        <select id="anexo">
+          <option value="I">Anexo I · Comércio</option>
+          <option value="II">Anexo II · Indústria</option>
+          <option value="III">Anexo III · Serviços</option>
+          <option value="IV">Anexo IV · Serviços sem CPP no DAS</option>
+          <option value="V">Anexo V · Serviços</option>
+          <option value="R" selected>Anexo III ou V pelo fator R</option>
+        </select>
+        <div class="two">
+          <div><label for="folha">Folha 12 meses com pró-labore</label><div class="unit"><input id="folha" inputmode="decimal" value="90.000"><span>R$</span></div></div>
+          <div><label for="b2b">Vendas para empresas</label><div class="unit"><input id="b2b" inputmode="decimal" value="100"><span>%</span></div></div>
+        </div>
+        <p class="note" id="sninfo" style="margin:10px 0 0"></p>
+      </div>
+
+      <div class="panel" id="pNormal">
         <h3>Tributos sobre as vendas hoje</h3>
         <div class="two">
           <div><label for="icms">ICMS efetivo</label><div class="unit"><input id="icms" inputmode="decimal" value="12"><span>%</span></div></div>
@@ -169,12 +189,13 @@ tr.tot td{font-weight:600}
       <li>Transição: 2026 é ano de teste (CBS 0,9% e IBS 0,1%, compensáveis com PIS e Cofins, sem custo efetivo). Em 2027 PIS e Cofins acabam, IPI vai a zero e a CBS entra cheia menos 0,1 ponto. De 2029 a 2032 ICMS e ISS caem para 90%, 80%, 70% e 60%, e o IBS sobe na mesma proporção. Em 2033 só restam CBS e IBS.</li>
       <li>Créditos: compras de fornecedores do regime regular dão crédito integral de CBS e IBS. Compras do Simples são tratadas sem crédito, o que deixa o resultado conservador.</li>
       <li>Preço ao consumidor: quanto o preço final precisa mudar para manter a mesma receita líquida. Cliente empresa: o IBS e a CBS viram crédito integral para ele.</li>
+      <li>Simples Nacional: a alíquota total do DAS é mantida. A partir de 2027 a parcela de PIS, Cofins e IPI vira CBS, e a de ICMS e ISS vira IBS aos poucos (10% em 2029 até 100% em 2033). Na opção A o cliente empresa aproveita como crédito só essa parcela. Na opção B, permitida a partir de 2027, a empresa recolhe IBS e CBS por fora com as reduções da cClassTrib, paga o DAS sem essa parcela e aproveita créditos das compras. Nas duas opções o preço é ajustado para a empresa manter o resultado de hoje.</li>
     </ol>
   </div>
   <div>
     <h2>Fonte e limites</h2>
-    <p class="note">Reduções e classificações vêm da base oficial da <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">calculadora da Receita Federal</a> (licença MIT), versão <span id="ver">…</span>.</p>
-    <p class="note">Ficam fora desta versão: Simples Nacional, Imposto Seletivo, regimes específicos (combustíveis, financeiro, imóveis), Zona Franca, split payment e efeito no capital de giro. É uma simulação para planejamento e não substitui a análise do contador responsável.</p>
+    <p class="note">Faixas e partilha do Simples seguem os anexos da LC 123/2006 com a redação da LC 155/2016. Reduções e classificações vêm da base oficial da <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">calculadora da Receita Federal</a> (licença MIT), versão <span id="ver">…</span>.</p>
+    <p class="note">Ficam fora desta versão: Simples acima de R$ 3,6 mi, MEI, Imposto Seletivo, regimes específicos (combustíveis, financeiro, imóveis), Zona Franca, split payment e efeito no capital de giro. É uma simulação para planejamento e não substitui a análise do contador responsável.</p>
   </div>
 </div></div>
 
@@ -186,7 +207,8 @@ const F={2026:1,2027:1,2028:1,2029:.9,2030:.8,2031:.7,2032:.6,2033:0};
 const PRE={
   com:{nome:'Distribuidora Exemplo Ltda',reg:'real',rec:12e6,icms:12,iss:0,ipi:0,comp:7.8e6,icmsC:12,sn:10,lines:[{n:'Mercadorias em geral',s:85,c:'000001'},{n:'Alimentos da cesta (Anexo VII)',s:15,c:'200034'}]},
   ind:{nome:'Indústria Exemplo S.A.',reg:'real',rec:30e6,icms:14,iss:0,ipi:5,comp:16e6,icmsC:12,sn:5,lines:[{n:'Produtos industrializados',s:100,c:'000001'}]},
-  srv:{nome:'Consultoria Exemplo Ltda',reg:'pres',rec:3.6e6,icms:0,iss:5,ipi:0,comp:0.5e6,icmsC:0,sn:40,lines:[{n:'Consultoria e projetos',s:70,c:'000001'},{n:'Serviços de profissão intelectual',s:30,c:'200052'}]}
+  srv:{nome:'Consultoria Exemplo Ltda',reg:'pres',rec:3.6e6,icms:0,iss:5,ipi:0,comp:0.5e6,icmsC:0,sn:40,lines:[{n:'Consultoria e projetos',s:70,c:'000001'},{n:'Serviços de profissão intelectual',s:30,c:'200052'}]},
+  den:{nome:'Dentista Exemplo Ltda',reg:'sn',rec:3e5,icms:0,iss:0,ipi:0,comp:0,icmsC:0,sn:40,anexo:'R',folha:9e4,b2b:100,lines:[{n:'Serviços odontológicos para clínicas',s:100,c:'200029'}]}
 };
 let D=null,CLS={},lines=[],reg='real',last=null;
 const num=v=>{v=String(v).trim().replace(/\s|R\$/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');const n=parseFloat(v);return isFinite(n)?n:0};
@@ -197,12 +219,13 @@ const sg=(n,d=1)=>(n>0?'+':'')+pct(n,d);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clsOf=c=>CLS[c]||{cd:c,d:'Classificação não encontrada',rCBS:0,rIBS:0,tipo:'Padrão',ant:'Manutenção'};
 
-function setReg(r){reg=r;document.querySelectorAll('#regime button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r))}
+function setReg(r){reg=r;document.querySelectorAll('#regime button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('pSN').hidden=r!=='sn';$('pNormal').hidden=r==='sn'}
 function apply(p){
   $('nome').value=p.nome;setReg(p.reg);
   for(const k of['rec','comp'])$(k).value=p[k].toLocaleString('pt-BR');
   for(const k of['icms','iss','ipi','icmsC','sn'])$(k).value=String(p[k]).replace('.',',');
   $('pc').value=p.reg==='real'?'9,25':'3,65';
+  $('anexo').value=p.anexo||'R';$('folha').value=(p.folha||0).toLocaleString('pt-BR');$('b2b').value=String(p.b2b??100);
   if(p.rCBS!=null){$('rCBS').value=String(p.rCBS).replace('.',',');$('rIBS').value=String(p.rIBS).replace('.',',')}
   lines=p.lines.map(l=>({...l}));drawLines();calc();
 }
@@ -219,7 +242,7 @@ $('lines').addEventListener('input',e=>{const t=e.target,i=+t.closest('.line').d
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;lines.splice(+d,1);drawLines();calc()});
 $('bAdd').onclick=()=>{lines.push({n:'Nova linha',s:0,c:'000001'});drawLines();calc()};
 document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>apply(PRE[b.dataset.p]));
-document.querySelectorAll('#regime button').forEach(b=>b.onclick=()=>{setReg(b.dataset.r);$('pc').value=reg==='real'?'9,25':'3,65';calc()});
+document.querySelectorAll('#regime button').forEach(b=>b.onclick=()=>{setReg(b.dataset.r);if(reg!=='sn')$('pc').value=reg==='real'?'9,25':'3,65';calc()});
 $('f').addEventListener('input',e=>{if(!e.target.closest('#lines')&&e.target.id!=='q')calc()});
 $('f').addEventListener('submit',e=>e.preventDefault());
 
@@ -230,6 +253,7 @@ function rates(y,rC,rI){
 }
 function calc(){
   if(!D)return;
+  if(reg==='sn')return calcSN();
   const R=num($('rec').value),icms=num($('icms').value)/100,iss=num($('iss').value)/100,ipi=num($('ipi').value)/100,pc=num($('pc').value)/100;
   const C=num($('comp').value),icC=num($('icmsC').value)/100,sn=Math.min(1,num($('sn').value)/100),rC=num($('rCBS').value),rI=num($('rIBS').value);
   const tot=lines.reduce((a,l)=>a+l.s,0)||1;
@@ -264,6 +288,7 @@ function calc(){
 }
 const SER=[['icms','ICMS e ISS','--old'],['pc','PIS e Cofins','--old2'],['ipi','IPI','--ochre'],['cbs','CBS','--teal'],['ibs','IBS','--teal2']];
 function render(){
+  if(last.sn)return renderSN();
   const {R,V,hoje,rows,nome}=last,z=rows[7];
   const dCarga=hoje.liq?(z.liq/hoje.liq-1)*100:0,dPreco=(z.preco/R-1)*100,dCusto=hoje.custo?(z.custo/hoje.custo-1)*100:0;
   const who=nome.trim()||'a empresa';
@@ -282,6 +307,7 @@ function render(){
 }
 function draw(){
   if(!last)return;
+  if(last.sn)return drawSN();
   const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const {hoje,rows}=last,ml=W<520?48:62,mr=12,mt=28,mb=30,pw=W-ml-mr,ph=H-mt-mb;
   const mx=Math.max(1,hoje.liq,...rows.map(o=>o.icms+o.pc+o.ipi+o.cbs+o.ibs))*1.08||1;
@@ -298,6 +324,94 @@ function draw(){
   const pts=rows.map((o,i)=>[ml+bw*i+bw/2,yy(Math.max(0,o.liq))]);
   g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`).join('');
   const lp=pts[7];g+=`<text x="${lp[0]}" y="${lp[1]-12}" text-anchor="end" style="fill:var(--ink);font-weight:600">${mi(rows[7].liq)}</text>`;
+  s.innerHTML=g;
+}
+// ===== Simples Nacional =====
+// LC 123/2006, anexos com redação da LC 155/2016: [teto, nominal %, dedução R$, partilha %{pc: PIS+Cofins, ipi, icms, iss}]
+const SNT={
+ I:[[180e3,4,0,{pc:15.5,icms:34}],[360e3,7.3,5940,{pc:15.5,icms:34}],[720e3,9.5,13860,{pc:15.5,icms:33.5}],[1.8e6,10.7,22500,{pc:15.5,icms:33.5}],[3.6e6,14.3,87300,{pc:15.5,icms:33.5}],[4.8e6,19,378000,{pc:34.4}]],
+ II:[[180e3,4.5,0,{pc:14,ipi:7.5,icms:32}],[360e3,7.8,5940,{pc:14,ipi:7.5,icms:32}],[720e3,10,13860,{pc:14,ipi:7.5,icms:32}],[1.8e6,11.2,22500,{pc:14,ipi:7.5,icms:32}],[3.6e6,14.7,85500,{pc:14,ipi:7.5,icms:32}],[4.8e6,30,720000,{pc:25.5,ipi:35}]],
+ III:[[180e3,6,0,{pc:15.6,iss:33.5}],[360e3,11.2,9360,{pc:17.1,iss:32}],[720e3,13.5,17640,{pc:16.6,iss:32.5}],[1.8e6,16,35640,{pc:16.6,iss:32.5}],[3.6e6,21,125640,{pc:15.6,iss:33.5}],[4.8e6,33,648000,{pc:19.5}]],
+ IV:[[180e3,4.5,0,{pc:21.5,iss:44.5}],[360e3,9,8100,{pc:25,iss:40}],[720e3,10.2,12420,{pc:24,iss:40}],[1.8e6,14,39780,{pc:23,iss:40}],[3.6e6,22,183780,{pc:22,iss:40}],[4.8e6,33,828000,{pc:25}]],
+ V:[[180e3,15.5,0,{pc:17.15,iss:14}],[360e3,18,4500,{pc:17.15,iss:17}],[720e3,19.5,9900,{pc:18.15,iss:19}],[1.8e6,20.5,17100,{pc:19.15,iss:21}],[3.6e6,23,62100,{pc:17.15,iss:23.5}],[4.8e6,30.5,540000,{pc:20}]]
+};
+// fator de transição do ICMS/ISS para o IBS dentro do Simples (base oficial: TRANSICAO_ALIQUOTA_..._SIMPLES_NACIONAL)
+const TSN={2026:0,2027:0,2028:0,2029:.1,2030:.2,2031:.3,2032:.4,2033:1};
+function snRate(R,anexo){
+  const t=SNT[anexo];let i=t.findIndex(f=>R<=f[0]);const over=i<0;if(over)i=t.length-1;
+  const [,nom,ded,p]=t[i];const eff=R>0?Math.max(0,(R*nom/100-ded)/R):0;
+  return{faixa:i+1,nom,ded,eff,p:{pc:(p.pc||0)/100,ipi:(p.ipi||0)/100,icms:(p.icms||0)/100,iss:(p.iss||0)/100},over};
+}
+function calcSN(){
+  const R=num($('rec').value),C=num($('comp').value),icC=num($('icmsC').value)/100,sn=Math.min(1,num($('sn').value)/100),rC=num($('rCBS').value),rI=num($('rIBS').value);
+  const folha=num($('folha').value),b2b=Math.min(1,num($('b2b').value)/100),sel=$('anexo').value;
+  const fr=R>0?folha/R:0,anexo=sel==='R'?(fr>=.28?'III':'V'):sel;
+  const s=snRate(R,anexo),eff=s.eff,cbsSh=s.p.pc+s.p.ipi,locSh=s.p.icms+s.p.iss;
+  const tot=lines.reduce((a,l)=>a+l.s,0)||1;
+  const lost=lines.reduce((a,l)=>a+(clsOf(l.c).ant==='Anulação'?l.s:0),0)/tot;
+  const Vc=C*(1-icC-.0925*(1-icC));
+  const net0=R*(1-eff)-C;
+  const rows=YRS.map(y=>{
+    const r=rates(y,rC,rI),f=F[y],tc=(r.cbs+r.ibs)/100;
+    const Pc=y===2026?C:Vc*(1-sn)*(1+tc)+Vc*(1-sn)*f*icC/(1-f*icC||1)+C*sn;
+    // A: tudo no DAS
+    const RA=R+(Pc-C)/(1-eff||1);
+    const shA=y===2026?0:cbsSh+locSh*TSN[y];
+    const A={das:eff,trib:RA*eff,cred:RA*eff*shA,preco:RA};A.cli=A.preco-A.cred;
+    let B;
+    if(y===2026)B={...A,iva:0,crc:0,dasB:eff};
+    else{
+      let t=0;for(const l of lines){const c=clsOf(l.c),z=c.tipo==='Sem alíquota'?0:1;t+=l.s/tot*z*(r.cbs/100*(1-(c.rCBS||0)/100)+r.ibs/100*(1-(c.rIBS||0)/100))}
+      const dasB=eff*(1-shA),crc=Vc*(1-sn)*tc*(1-lost);
+      const base=(net0+Pc-crc)/(1-dasB||1);
+      B={dasB,iva:base*t,crc,trib:base*dasB+base*t-crc,preco:base*(1+t),cli:base,cred:base*t};
+    }
+    A.med=b2b*A.cli+(1-b2b)*A.preco;B.med=b2b*B.cli+(1-b2b)*B.preco;
+    return{y,A,B};
+  });
+  last={sn:true,R,eff,anexo,sel,fr,s,b2b,rows,nome:$('nome').value};
+  const p=s.p;
+  $('sninfo').innerHTML=`Anexo ${anexo}${sel==='R'?` pelo fator R de ${pct(fr*100)}`:''}, faixa ${s.faixa}: alíquota nominal ${pct(s.nom,2)}, dedução ${brl(s.ded)}, <b>efetiva ${pct(eff*100,2)}</b>.<br>Na partilha: PIS e Cofins ${pct(p.pc*100,2)}${p.ipi?`, IPI ${pct(p.ipi*100,2)}`:''}${p.icms?`, ICMS ${pct(p.icms*100,2)}`:''}${p.iss?`, ISS ${pct(p.iss*100,2)}`:''}.`+
+   (s.over?'<br><b>Receita acima de R$ 4,8 mi: fora do Simples.</b>':s.faixa===6?'<br><b>Acima de R$ 3,6 mi o ICMS e o ISS saem do DAS; esta simulação não trata esse caso.</b>':'')+
+   (sel==='R'&&fr<.28&&R>0?`<br>Para ir ao Anexo III a folha precisa chegar a ${brl(R*.28)} por ano.`:'');
+  renderSN();
+}
+function renderSN(){
+  const {R,eff,anexo,b2b,rows,nome}=last,z=rows[7],who=nome.trim()||'a empresa';
+  const d=z.B.med-z.A.med,dp=d/R*100;
+  const best=Math.abs(dp)<.5?'igual':d<0?'B':'A';
+  $('head').textContent=best==='igual'?`Para ${who}, recolher IBS e CBS por fora quase não muda o custo dos clientes (${sg(dp)} em 2033). Ficar só no DAS é o caminho mais simples.`:
+    best==='A'?`Para ${who}, ficar só no DAS é melhor: recolher por fora encareceria em ${mi(d)} por ano o custo dos clientes em 2033.`:
+    `Para ${who}, recolher IBS e CBS por fora reduz em ${mi(-d)} por ano o custo dos clientes em 2033, porque eles passam a aproveitar o crédito integral.`;
+  const k=[[pct(eff*100,2),`alíquota efetiva do DAS hoje, Anexo ${anexo}`,''],
+    [pct(z.A.cred/z.A.preco*100),'crédito que o cliente empresa aproveita em 2033 ficando no DAS',''],
+    [pct(z.B.cred/z.B.cli*100),'crédito em 2033 recolhendo IBS e CBS por fora',''],
+    [sg(dp),`custo médio dos clientes em 2033, por fora contra DAS (${pct(b2b*100,0)} empresas)`,dp>0?'up':'dn']];
+  $('kpis').innerHTML=k.map(x=>`<div class="kpi"><b class="${x[2]}">${x[0]}</b><small>${x[1]}</small></div>`).join('');
+  $('legend').innerHTML=`<span><i style="background:var(--old)"></i>A: tudo no DAS</span><span><i style="background:var(--teal)"></i>B: IBS e CBS por fora</span><span><i style="background:var(--old);height:2px;vertical-align:3px"></i>Hoje</span><span>Custo médio para os clientes, mantendo o resultado da empresa</span>`;
+  draw();
+  const L=[['Opção A: tudo no DAS',null,'sec'],['Alíquota do DAS',o=>o.A.das,'p'],['DAS recolhido',o=>o.A.trib],['Preço cobrado',o=>o.A.preco],['Crédito para o cliente empresa',o=>o.A.cred],['Custo do cliente empresa',o=>o.A.cli],
+    ['Opção B: IBS e CBS por fora',null,'sec'],['Alíquota do DAS sem IBS e CBS',o=>o.B.dasB,'p'],['IBS e CBS destacados',o=>o.B.iva],['Créditos sobre compras',o=>-o.B.crc],['Tributo total recolhido',o=>o.B.trib],['Valor total da nota',o=>o.B.preco],['Custo do cliente empresa',o=>o.B.cli],
+    ['Custo médio para os clientes',null,'sec'],['A: tudo no DAS',o=>o.A.med],['B: por fora',o=>o.B.med],['Diferença B menos A',o=>o.B.med-o.A.med,'t']];
+  const hoje={A:{...rows[0].A},B:{...rows[0].B}};
+  $('tab').innerHTML=`<thead><tr><th>R$</th><th>Hoje</th>${rows.map(o=>`<th>${o.y}</th>`).join('')}</tr></thead><tbody>`+
+    L.map(([n,fn,t])=>t==='sec'?`<tr class="tot"><td colspan="10" style="padding-top:14px">${n}</td></tr>`:`<tr class="${t==='t'?'tot':''}"><td>&nbsp;&nbsp;${n}</td>${[hoje,...rows].map((o,i)=>{const v=fn(o);return `<td>${t==='p'?pct(v*100,2):(i<2&&n.startsWith('IBS')?'–':mi(v))}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+}
+function drawSN(){
+  const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const {R,rows}=last,ml=W<520?58:62,mr=W<520?78:92,mt=24,mb=30,pw=W-ml-mr,ph=H-mt-mb;
+  const vals=[R,...rows.flatMap(o=>[o.A.med,o.B.med])];
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.25||R*.02;lo-=pad;hi+=pad;
+  const step=[1,2,2.5,5,10].map(m=>m*10**Math.floor(Math.log10((hi-lo)/4))).find(v=>(hi-lo)/v<=5);
+  const yy=v=>mt+ph-(v-lo)/(hi-lo)*ph,xx=i=>ml+pw*i/(rows.length-1);
+  let g='';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${ml}" x2="${ml+pw}" y1="${yy(v)}" y2="${yy(v)}" stroke="var(--rule)"/><text x="${ml-8}" y="${yy(v)+4}" text-anchor="end">${mi(v)}</text>`;
+  rows.forEach((o,i)=>g+=`<text x="${xx(i)}" y="${H-10}" text-anchor="middle">${W<520&&i%2?"'"+String(o.y).slice(2):o.y}</text>`);
+  g+=`<line x1="${ml}" x2="${ml+pw}" y1="${yy(R)}" y2="${yy(R)}" stroke="var(--old)" stroke-dasharray="4 4"/>`;
+  const ln=(k,c)=>{const pts=rows.map((o,i)=>[xx(i),yy(o[k].med)]);return `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(${c})" stroke-width="3"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--bg)" stroke="var(${c})" stroke-width="2"/>`).join('')};
+  g+=ln('A','--old')+ln('B','--teal');
+  const z=rows[7],ya=yy(z.A.med),yb=yy(z.B.med),sep=Math.abs(ya-yb)<18?(ya<yb?-9:9):0;
+  g+=`<text x="${ml+pw+10}" y="${ya+4+sep}" style="fill:var(--old);font-weight:600">A ${mi(z.A.med)}</text><text x="${ml+pw+10}" y="${yb+4-sep}" style="fill:var(--teal);font-weight:600">B ${mi(z.B.med)}</text><text x="${ml+6}" y="${yy(R)-8}">hoje ${mi(R)}</text>`;
   s.innerHTML=g;
 }
 const ro=new ResizeObserver(draw);ro.observe($('fig'));
@@ -320,12 +434,14 @@ $('qres').addEventListener('click',e=>{const c=e.target.dataset.use;if(!c)return
 // save / copy
 const KEY='sim-rtc-v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-function state(){return{nome:$('nome').value,reg,rec:num($('rec').value),icms:num($('icms').value),iss:num($('iss').value),ipi:num($('ipi').value),comp:num($('comp').value),icmsC:num($('icmsC').value),sn:num($('sn').value),rCBS:num($('rCBS').value),rIBS:num($('rIBS').value),lines}}
+function state(){return{nome:$('nome').value,reg,rec:num($('rec').value),icms:num($('icms').value),iss:num($('iss').value),ipi:num($('ipi').value),comp:num($('comp').value),icmsC:num($('icmsC').value),sn:num($('sn').value),rCBS:num($('rCBS').value),rIBS:num($('rIBS').value),anexo:$('anexo').value,folha:num($('folha').value),b2b:num($('b2b').value),lines}}
 function drawSaved(){const a=load();$('saved').innerHTML=a.length?a.map((x,i)=>`<button type="button" data-ld="${i}">${esc(x.nome||'Sem nome')}</button>`).join(''):'<span class="note">Nenhuma ainda. Fica salva só neste navegador.</span>'}
 $('saved').addEventListener('click',e=>{const i=e.target.dataset.ld;if(i==null)return;apply(load()[+i])});
 $('bSave').onclick=()=>{const a=load().filter(x=>x.nome!==$('nome').value);a.unshift(state());try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,12)))}catch(e){}drawSaved();$('bSave').textContent='Salva';setTimeout(()=>$('bSave').textContent='Salvar simulação',1500)};
 $('bCopy').onclick=async()=>{
-  const {R,hoje,rows}=last;const t=[`Simulação da Reforma Tributária: ${$('nome').value}`,`Receita bruta anual: ${brl(R)}`,`Tributo líquido hoje: ${brl(hoje.liq)} (${pct(hoje.liq/R*100)})`,...rows.map(o=>`${o.y}: ${brl(o.liq)} (${pct(o.liq/R*100)}), preço ao consumidor ${sg((o.preco/R-1)*100)}`),`Premissas: CBS ${$('rCBS').value}% e IBS ${$('rIBS').value}% a partir de 2027 (estimativa). Simulação para planejamento.`].join('\n');
+  let t;
+  if(last.sn){const {R,eff,anexo,rows}=last;t=[`Simulação da Reforma Tributária (Simples Nacional): ${$('nome').value}`,`Receita bruta anual: ${brl(R)}. Anexo ${anexo}, alíquota efetiva ${pct(eff*100,2)}.`,...rows.slice(1).map(o=>`${o.y}: custo do cliente empresa ${brl(o.A.cli)} ficando no DAS e ${brl(o.B.cli)} recolhendo IBS e CBS por fora`),`Premissas: CBS ${$('rCBS').value}% e IBS ${$('rIBS').value}% a partir de 2027 (estimativa). Simulação para planejamento.`].join('\n')}
+  else{const {R,hoje,rows}=last;t=[`Simulação da Reforma Tributária: ${$('nome').value}`,`Receita bruta anual: ${brl(R)}`,`Tributo líquido hoje: ${brl(hoje.liq)} (${pct(hoje.liq/R*100)})`,...rows.map(o=>`${o.y}: ${brl(o.liq)} (${pct(o.liq/R*100)}), preço ao consumidor ${sg((o.preco/R-1)*100)}`),`Premissas: CBS ${$('rCBS').value}% e IBS ${$('rIBS').value}% a partir de 2027 (estimativa). Simulação para planejamento.`].join('\n')}
   try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Copiado'}catch(e){$('bCopy').textContent='Não foi possível copiar'}
   setTimeout(()=>$('bCopy').textContent='Copiar resumo',1600);
 };

@@ -8,6 +8,7 @@ Protótipo para contadores simularem, cliente a cliente, a troca de PIS, Cofins,
 * Aplica as reduções oficiais por cClassTrib em cada linha de receita.
 * Consulta NCM e NBS na tabela oficial e sugere a classificação.
 * Mostra o impacto no preço ao consumidor e no custo das compras.
+* Modo Simples Nacional: anexo, faixa, fator R e comparação entre ficar só no DAS ou recolher IBS e CBS por fora.
 * Salva simulações no navegador e copia um resumo para enviar ao cliente.
 
 ## Dados
@@ -33,4 +34,4 @@ python3 -m http.server 8000
 
 ## Limites desta versão
 
-Simples Nacional, Imposto Seletivo, regimes específicos, Zona Franca, split payment e capital de giro ficam para as próximas versões. As alíquotas de referência de 2027 em diante são estimativas editáveis.
+Simples acima de R$ 3,6 mi, MEI, Imposto Seletivo, regimes específicos, Zona Franca, split payment e capital de giro ficam para as próximas versões. As faixas e a partilha do Simples seguem os anexos da LC 123/2006 (redação da LC 155/2016). As alíquotas de referência de 2027 em diante são estimativas editáveis.
